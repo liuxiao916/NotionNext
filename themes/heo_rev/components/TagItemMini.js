@@ -4,13 +4,13 @@ import SmartLink from '@/components/SmartLink'
 const TagItemMini = ({ tag, selected = false }) => {
   return (
     <SmartLink
-      key={tag}
       href={selected ? '/' : `/tag/${encodeURIComponent(tag.name)}`}
       passHref
       className={
-        'cursor-pointer inline-block hover:text-white hover:bg-indigo-600 dark:hover:bg-yellow-600 px-2 py-1 rounded-2xl dark:text-white duration-200 text-sm whitespace-nowrap '
-      }>
-      <div className='font-light flex items-center'>
+        'heo-chip inline-block max-w-full rounded-lg px-2 py-1 text-sm transition-colors'
+      }
+    >
+      <div className='flex items-center break-all'>
         <HashTag className='stroke-2 mr-0.5 w-3 h-3' />{' '}
         {tag.name + (tag.count ? `(${tag.count})` : '')}{' '}
       </div>

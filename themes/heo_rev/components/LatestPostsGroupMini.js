@@ -26,8 +26,7 @@ export default function LatestPostsGroupMini({ latestPosts, siteInfo }) {
         </div>
       </div>
       {latestPosts.map(post => {
-        const selected =
-          currentPath === `${SUB_PATH}/${post.slug}`
+        const selected = currentPath === `${SUB_PATH}/${post.slug}`
         const headerImage = post?.pageCoverThumbnail
           ? post.pageCoverThumbnail
           : siteInfo?.pageCover
@@ -38,7 +37,8 @@ export default function LatestPostsGroupMini({ latestPosts, siteInfo }) {
             title={post.title}
             href={post?.href}
             passHref
-            className={'my-3 flex'}>
+            className={'my-3 flex'}
+          >
             <div className='w-20 h-14 overflow-hidden relative'>
               <LazyImage
                 src={`${headerImage}`}
@@ -47,13 +47,18 @@ export default function LatestPostsGroupMini({ latestPosts, siteInfo }) {
             </div>
             <div
               className={
-                (selected ? ' text-indigo-400 ' : 'dark:text-gray-200') +
-                ' text-sm overflow-x-hidden hover:text-indigo-600 px-2 duration-200 w-full rounded ' +
-                ' hover:text-indigo-400 dark:hover:text-yellow-600 cursor-pointer items-center flex'
-              }>
+                (selected
+                  ? ' text-[color:var(--heo-accent)] '
+                  : 'dark:text-gray-200') +
+                ' heo-accent-link text-sm overflow-x-hidden px-2 duration-200 w-full rounded ' +
+                ' cursor-pointer items-center flex'
+              }
+            >
               <div>
                 <div className='line-clamp-2 menu-link'>{post.title}</div>
-                <div className='text-gray-400'>{post.lastEditedDay}</div>
+                <div className='text-xs text-[color:var(--heo-muted)]'>
+                  {post.lastEditedDay}
+                </div>
               </div>
             </div>
           </SmartLink>

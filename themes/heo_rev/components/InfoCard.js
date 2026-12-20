@@ -24,7 +24,7 @@ export function InfoCard(props) {
   const icon2 = siteConfig('HEO_INFO_CARD_ICON2', null, CONFIG)
 
   return (
-    <div className='info-card bg-gradient-to-r from-sky-500 to-emerald-500 dark:bg-yellow-600 text-white flex flex-col items-center rounded-2xl p-6 shadow-lg'>
+    <div className='info-card text-white flex flex-col items-center p-6'>
     {/* <div className='absolute inset-0 bg-black/10'></div>  */}
     <div className='relative z-10 flex flex-col items-center w-full'>
     {/* 顶部标语 */}
@@ -54,14 +54,14 @@ export function InfoCard(props) {
         {/* 模块 B：两个按钮 */}
         <div className="flex gap-3">
         {url1 && (
-            <div className="w-10 h-10 bg-white/20 rounded-full flex justify-center items-center transition-colors duration-200 dark:bg-yellow-500 dark:hover:bg-black hover:bg-white">
+            <div className="w-10 h-10 bg-white/20 rounded-full flex justify-center items-center transition-colors duration-200 hover:bg-white hover:text-indigo-700">
             <SmartLink href={url1}>
                 <i className={`${icon1} text-2xl`} /> {/* 放大图标 */}
             </SmartLink>
             </div>
         )}
         {url2 && (
-            <div className="w-10 h-10 bg-white/20 rounded-full flex justify-center items-center transition-colors duration-200 dark:bg-yellow-500 dark:hover:bg-black hover:bg-white">
+            <div className="w-10 h-10 bg-white/20 rounded-full flex justify-center items-center transition-colors duration-200 hover:bg-white hover:text-indigo-700">
             <SmartLink href={url2}>
                 <i className={`${icon2} text-2xl`} />
             </SmartLink>
@@ -117,7 +117,7 @@ function GreetingsWords() {
   return (
     <div
       onClick={handleChangeGreeting}
-      className='select-none cursor-pointer py-1 px-2 bg-white/20 hover:bg-indigo-50 font-medium hover:text-indigo-950 dark:bg-yellow-500 dark:hover:text-white dark:hover:bg-black text-sm rounded-lg  duration-200 transition-colors'>
+      className='select-none cursor-pointer py-1 px-2 bg-white/20 hover:bg-indigo-50 font-medium hover:text-indigo-950 text-sm rounded-lg  duration-200 transition-colors'>
       {greeting}
     </div>
   )

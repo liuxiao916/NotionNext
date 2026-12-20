@@ -1,4 +1,3 @@
-import { isBrowser } from '@/lib/utils'
 import { useEffect, useState } from 'react'
 
 /**
@@ -10,13 +9,8 @@ import { useEffect, useState } from 'react'
 export function Swipe({ items }) {
   const [activeIndex, setActiveIndex] = useState(0)
 
-  const handleClick = item => {
-    if (isBrowser) {
-      window.open(item?.url)
-    }
-  }
-
   useEffect(() => {
+    if (items.length < 2) return
     const interval = setInterval(() => {
       setActiveIndex((activeIndex + 1) % items.length)
     }, 3000)
@@ -27,14 +21,22 @@ export function Swipe({ items }) {
     <div className='h-full relative w-full overflow-hidden'>
       {items.map((item, index) => (
         <div
-          onClick={() => handleClick(item)}
+          aria-hidden={index !== activeIndex}
           key={index}
           className={`whitespace-nowrap absolute top-0 bottom-0 w-full h-full flex justify-center items-center line-clamp-1 transform transition-transform duration-500 ${
             index === activeIndex
               ? 'translate-y-0 slide-in'
               : 'translate-y-full slide-out'
           }`}>
-          {item.title}
+          {item.url ? (
+            <a href={item.url} target='_blank' rel='noopener noreferrer'
+              tabIndex={index === activeIndex ? 0 : -1}
+              className='truncate px-3 hover:text-indigo-600 dark:hover:text-yellow-600'>
+              {item.title}
+            </a>
+          ) : (
+            <span className='truncate px-3'>{item.title}</span>
+          )}
         </div>
       ))}
 

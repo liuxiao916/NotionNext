@@ -84,3 +84,8 @@ results/
 dist-products/
 .wrangler/
 *.secret
+
+# Local Obsidian input and generated website files
+/content/posts
+/.markdown-cache/
+/public/md-assets/

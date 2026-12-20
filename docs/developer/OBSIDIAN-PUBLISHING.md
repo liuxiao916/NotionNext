@@ -31,6 +31,21 @@ MARKDOWN_POLL_MS=5000
 - 修改代码、主题、备案号等构建配置后，停止服务并运行 `npm run blog:build`，再运行 `npm run blog`。文章变化无需以上操作。
 - 原来的 `npm run dev:markdown`、`npm run build`、静态导出与 Notion 工作流保持独立。不要将普通的 `next start` 用作自动发布入口。
 
+## 低内存编译
+
+在内存有限的机器上，单次构建可直接运行下面的命令。它和 `npm run blog:build` 都写入 `.next-markdown/`。如果这个目录正被运行中的服务使用，请在另一个发布目录构建，或先停止该服务。
+
+```sh
+npm run blog:build:low-memory
+npm run blog
+```
+
+要让一台机器长期使用此模式，在该机器的 `.env.local` 中设置 `BLOG_LOW_MEMORY=true`。此时 `npm run blog:build` 和 `npm run blog` 首次启动时的自动构建都会采用低内存配置。已有构建产物时，启动仍会复用它。删除这行或设为 `false` 可恢复普通构建。
+
+低内存模式将 Next.js 构建并发和 Webpack 并行度设为 1，启用独立编译进程与内存优化，关闭 Webpack 构建缓存，并减少构建线程数。每个 Node.js 构建进程的 V8 老生代上限为 1536 MiB，整个构建任务的实际内存占用可能更高。类型检查保留，编译可能耗时更长。
+
+该配置只影响 Markdown 自动发布模式的编译。网站运行、文章更新、Notion 和静态导出继续沿用原有设置。需要额外生成独立部署产物时可运行 `NEXT_BUILD_STANDALONE=true npm run blog:build:low-memory`。部署时还需单独准备静态资源和 Markdown 发布程序。
+
 ## 排查
 
 如果终端报告重复网址、YAML 解析错误或缺失附件，修正对应文件后等待自动重试。运行中失败会保留上一版，**撤回操作也需等新版本成功后才生效**。首次加载失败时服务不会启动，修正后重新运行命令。

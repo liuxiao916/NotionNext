@@ -3,6 +3,8 @@ const path = require('node:path')
 const BLOG = require('./blog.config')
 const liveMarkdown = BLOG.DATA_SOURCE === 'markdown' &&
   process.env.MARKDOWN_LIVE === 'true' && process.env.EXPORT !== 'true'
+const lowMemoryBuild = liveMarkdown && process.env.BUILD_MODE === 'true' &&
+  process.env.BLOG_LOW_MEMORY === 'true'
 const { extractLangPrefix } = require('./lib/utils/pageId')
 const { isExport } = require('./lib/utils/buildMode')
 const { getStaticPageGenerationTimeoutSec } = require('./lib/build/buildEnv')
@@ -431,6 +433,10 @@ const nextConfig = {
       ]
     },
   webpack: (config, { dev, isServer }) => {
+    if (lowMemoryBuild && !dev) {
+      config.cache = false
+      config.parallelism = 1
+    }
     if (liveMarkdown) {
       config.module.rules.push({
         enforce: 'pre',
@@ -483,7 +489,11 @@ const nextConfig = {
   }
   ,
   experimental: {
-    // cpus: 1,
+    ...(lowMemoryBuild && {
+      cpus: 1,
+      webpackBuildWorker: true,
+      webpackMemoryOptimizations: true
+    }),
     scrollRestoration: true,
     // 性能优化实验性功能
     optimizePackageImports: ['@heroicons/react', 'lodash']

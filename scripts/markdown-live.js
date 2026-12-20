@@ -1,7 +1,8 @@
 // One local publisher process, one Next.js process. No public refresh API.
 const fs = require('node:fs')
 const path = require('node:path')
-const { spawn, spawnSync } = require('node:child_process')
+const { spawn } = require('node:child_process')
+const { buildBlog } = require('./build-blog')
 const { loadEnvConfig } = require('@next/env')
 const {
   createPublisher,
@@ -39,13 +40,7 @@ if (fs.existsSync(lock)) {
 fs.writeFileSync(lock, String(process.pid), { flag: 'wx' })
 process.on('exit', () => fs.rmSync(lock, { force: true }))
 
-if (!fs.existsSync('.next-markdown/BUILD_ID')) {
-  const build = spawnSync(process.execPath, [next, 'build'], {
-    stdio: 'inherit',
-    env: { ...process.env, BUILD_MODE: 'true' }
-  })
-  if (build.status !== 0) process.exit(build.status || 1)
-}
+if (!fs.existsSync('.next-markdown/BUILD_ID')) buildBlog()
 
 function logVersion(catalog) {
   const count = catalog.filter(p => p.type === 'Post').length

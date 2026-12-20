@@ -8,7 +8,7 @@
 
 保持命令运行，在 Obsidian 中勾选 `published` 并保存。约 5～10 秒后刷新页面即可看见新文章。修改已发布文章会更新正文，取消勾选或删除文件会撤回。保持 `slug` 不变即可在改标题或移动分类后沿用原网址。
 
-首次启动会构建网站，后续启动复用构建产物。修改网站代码、主题或构建配置后，停止服务，执行 `npm run blog:build` 再运行 `npm run blog`。日常修改文章无需重新构建。详见[自动发布与故障排查](./OBSIDIAN-PUBLISHING.md)。
+首次启动会构建网站，后续启动复用构建产物。修改网站代码、主题或构建配置后，停止服务，执行 `npm run blog:build` 再运行 `npm run blog`。内存有限时可改用 `npm run blog:build:low-memory`，详见[低内存编译](./OBSIDIAN-PUBLISHING.md#低内存编译)。日常修改文章无需重新构建。
 
 ## 旧版 Markdown 静态预览
 

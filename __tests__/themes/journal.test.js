@@ -1,4 +1,5 @@
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
+import { splitSupport } from '@/themes/journal/Support'
 import { useRouter } from 'next/router'
 import {
   LayoutBase,
@@ -228,4 +229,102 @@ it('keeps original series labels in the article and adjacent links', () => {
   )
   expect(screen.getByText(note.title)).toBeVisible()
   expect(screen.getByText(next.title)).toBeVisible()
+})
+
+it('shows the full manual subtitle only on the post that supplied it', () => {
+  const { rerender } = render(<LayoutSlug post={{ ...note, type: 'Post' }} />)
+  expect(screen.getByText(note.summary)).toBeVisible()
+  expect(screen.getByText('2026.10.25')).toBeVisible()
+  expect(screen.queryByText('本文目录')).toBeNull()
+  rerender(
+    <LayoutSlug post={{ ...paper, type: 'Post', summaryGenerated: true }} />
+  )
+  expect(screen.queryByText(note.summary)).toBeNull()
+})
+
+it('links both outlines to the actual heading ids and collapses the mobile one', () => {
+  const toc = [
+    { text: '起因', id: 'h_起因', indentLevel: 1 },
+    { text: '实验', id: 'h_实验_2', indentLevel: 2 }
+  ]
+  const { rerender } = render(
+    <LayoutSlug
+      post={{ ...paper, type: 'Post', toc, markdownHtml: '<p>研究</p>' }}
+    />
+  )
+  const nav = screen.getByRole('navigation', { name: '本文目录' })
+  expect(within(nav).getByRole('link', { name: '起因' })).toHaveAttribute(
+    'aria-current',
+    'location'
+  )
+  const mobile = screen.getByText('文章目录').closest('details')
+  mobile.open = true
+  const target = within(mobile).getByText('实验')
+  expect(target).toHaveAttribute('href', '#h_实验_2')
+  fireEvent.click(target)
+  expect(mobile.open).toBe(false)
+  rerender(
+    <LayoutSlug
+      post={{
+        ...paper,
+        type: 'Post',
+        toc: [{ ...toc[0], id: 'abcd-ef12' }, toc[1]]
+      }}
+    />
+  )
+  expect(within(nav).getByText('起因')).toHaveAttribute('href', '#abcdef12')
+})
+
+it('collapses only a complete payment footer and preserves the original post', () => {
+  const body = '<p><img src="/md-assets/figure.png" alt="论文图"></p>\n'
+  const markdownHtml =
+    body +
+    [
+      '<hr>',
+      '<p>义父，请我喝杯蜜雪冰城吧。</p>',
+      '<p><img src="/md-assets/a.png" alt="a" loading="lazy"></p>',
+      '<p><img src="/md-assets/b.png" alt="b" loading="lazy"></p>'
+    ].join('\n')
+  const post = { ...note, type: 'Post', markdownHtml }
+  expect(splitSupport(post).body.markdownHtml).toBe(body)
+  expect(post.markdownHtml).toBe(markdownHtml)
+  for (const html of [
+    body,
+    markdownHtml.replace('义父', '读者'),
+    markdownHtml + '\n<p>后记</p>'
+  ]) {
+    expect(
+      splitSupport({ ...post, markdownHtml: html }).body.markdownHtml
+    ).toBe(html)
+  }
+  render(<LayoutSlug post={post} />)
+  const toggle = screen.getByText('请我喝一杯')
+  expect(toggle.closest('details').open).toBe(false)
+  fireEvent.click(toggle)
+  expect(screen.getByAltText(/支付宝/)).toBeVisible()
+  expect(screen.getByAltText(/微信/)).toHaveAttribute('src', '/md-assets/b.png')
+})
+
+it('keeps the source Notion blocks intact when grouping the two codes', () => {
+  const content = ['intro', 'line', 'text', 'a', 'b']
+  const image = id => ({
+    value: { type: 'image', id, properties: { source: [[id + '.png']] } }
+  })
+  const block = {
+    note: { value: { content } },
+    line: { value: { type: 'divider' } },
+    text: {
+      value: {
+        type: 'text',
+        properties: { title: [['义父，请我喝杯蜜雪冰城吧。']] }
+      }
+    },
+    a: image('a'),
+    b: image('b')
+  }
+  const post = { ...note, type: 'Post', blockMap: { block } }
+  const { body, codes } = splitSupport(post)
+  expect(body.blockMap.block.note.value.content).toEqual(['intro'])
+  expect(codes.map(src => src.split('?')[0])).toEqual(['a.png', 'b.png'])
+  expect(block.note.value.content).toHaveLength(5)
 })

@@ -1,13 +1,11 @@
 import Link from '@/components/SmartLink'
 import { siteConfig } from '@/lib/config'
+import { authorSummary } from './config'
 import styles from './journal.module.css'
 
 function Entry({ post, compactDate }) {
   const date = post.publishDay || ''
-  const summary =
-    !post.password && !post.summaryGenerated && typeof post.summary === 'string'
-      ? post.summary.trim()
-      : ''
+  const summary = authorSummary(post)
   const category = Array.isArray(post.category)
     ? post.category[0]
     : post.category

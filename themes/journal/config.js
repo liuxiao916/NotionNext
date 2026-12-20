@@ -23,3 +23,11 @@ export function journalMenu({ customMenu, customNav }) {
     about: BLOG.ABOUT_URL || aboutItem?.href
   }
 }
+
+export function authorSummary(post) {
+  return !post.password &&
+    !post.summaryGenerated &&
+    typeof post.summary === 'string'
+    ? post.summary.trim()
+    : ''
+}

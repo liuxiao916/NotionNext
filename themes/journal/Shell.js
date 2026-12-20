@@ -4,7 +4,7 @@ import Link from '@/components/SmartLink'
 import { siteConfig } from '@/lib/config'
 import { useGlobal } from '@/lib/global'
 import { useRouter } from 'next/router'
-import { journalMenu } from './config'
+import { journalMenu, THEME_CONFIG } from './config'
 import styles from './journal.module.css'
 
 function ModeSwitch() {
@@ -91,25 +91,28 @@ export function LayoutBase(props) {
           {children}
         </main>
         <footer className={styles.footer}>
-          {home ? (
-            <span>© {author}</span>
-          ) : (
-            <div className={styles.author}>
-              {avatar && avatar !== '/avatar.svg' && (
-                <LazyImage
-                  src={avatar}
-                  width={48}
-                  height={48}
-                  alt={author}
-                  loading='lazy'
-                />
-              )}
-              <div>
-                <strong>{author}</strong>
-                <p>{siteConfig('BIO')}</p>
+          <div className={styles.signature}>
+            {home ? (
+              <span>© {author}</span>
+            ) : (
+              <div className={styles.author}>
+                {avatar && avatar !== '/avatar.svg' && (
+                  <LazyImage
+                    src={avatar}
+                    width={48}
+                    height={48}
+                    alt={author}
+                    loading='lazy'
+                  />
+                )}
+                <div>
+                  <strong>{author}</strong>
+                  <p>{siteConfig('BIO')}</p>
+                </div>
               </div>
-            </div>
-          )}
+            )}
+            <span className={styles.motto}>{THEME_CONFIG.footerMotto}</span>
+          </div>
           <nav aria-label='更多链接'>
             <Link href='/tag'>标签</Link>
             {menu

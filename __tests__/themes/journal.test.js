@@ -110,6 +110,24 @@ it('opens both About links directly in the current tab even with a legacy menu',
   expect(container.querySelector('a[href="/about"]')).toBeNull()
 })
 
+it('ends the homepage introduction with the personal motto on its own line', () => {
+  render(<LayoutIndex {...profile} />)
+  expect(screen.getByText(/思想在此同步更新/).textContent).toBe(
+    '读一些论文，做一些研究，写一些文字。\n思想在此同步更新。'
+  )
+})
+
+it.each(['/', '/archive', '/[prefix]/[slug]'])(
+  'keeps the sharing motto in the footer on %s',
+  pathname => {
+    useRouter.mockReturnValue({ pathname, query: {} })
+    render(<LayoutBase {...profile} />)
+    const footer = screen.getByRole('contentinfo')
+    expect(within(footer).getByText('知识的循环始于分享。')).toBeVisible()
+    expect(within(footer).getByRole('link', { name: '标签' })).toBeVisible()
+  }
+)
+
 it('shows the portrait on the homepage without a preview parameter', () => {
   render(<LayoutIndex {...profile} />)
   expect(screen.getByRole('img', { name: /头像/ })).toHaveTextContent(

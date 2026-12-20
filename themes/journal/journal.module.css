@@ -54,6 +54,7 @@
 .tools,
 .heading,
 .footer,
+.signature,
 .author,
 .footer nav,
 .meta,
@@ -300,6 +301,10 @@
   border-top: 1px solid var(--ink);
   font-size: 14px;
   color: var(--mid);
+}
+.motto::before {
+  content: '·';
+  margin-inline: 10px;
 }
 .author {
   gap: 14px;
@@ -629,6 +634,14 @@
   .footer {
     margin-top: 40px;
     padding: 24px 0;
+  }
+  .signature:has(.author) {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .author + .motto::before {
+    content: none;
   }
   .article :global(.markdown-body),
   .article :global(.notion) {

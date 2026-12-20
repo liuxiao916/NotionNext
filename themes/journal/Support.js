@@ -1,58 +1,58 @@
-import { mapImgUrl } from '@/lib/db/notion/mapImage'
+import site from '@/content/site.json'
 import styles from './journal.module.css'
 
-const invitation = '义父，请我喝杯蜜雪冰城吧。'
+const legacyMessage = '义父，请我喝杯蜜雪冰城吧。'
 
-// Only move the existing sign-off and its two payment images. Other endings
-// (including ordinary figures and captions) remain part of the article.
-export function splitSupport(post) {
-  if (post.type !== 'Post') return { body: post }
+// Hide only the exact old sign-off in unconverted exports and Notion posts.
+// The site configuration is the sole source of payment addresses.
+export function withoutLegacySupport(post) {
+  if (post.type !== 'Post') return post
   if (typeof post.markdownHtml === 'string') {
     const html = post.markdownHtml
     const start = html.lastIndexOf('<hr>')
-    if (start < 0) return { body: post }
+    if (start < 0) return post
     const footer = html.slice(start).trim().split('\n')
-    if (footer.length !== 4 || footer[1] !== '<p>' + invitation + '</p>')
-      return { body: post }
-    const codes = footer
-      .slice(2)
-      .map(
-        line =>
-          /^<p><img src="(\/md-assets\/[\w.-]+)" [^>]*><\/p>$/.exec(line)?.[1]
-      )
-    if (!codes.every(Boolean)) return { body: post }
-    return { body: { ...post, markdownHtml: html.slice(0, start) }, codes }
+    if (footer.length !== 4 || footer[1] !== '<p>' + legacyMessage + '</p>')
+      return post
+    const image =
+      /^<p><img src="(?:\/md-assets\/|https:\/\/)[^"]+" [^>]*><\/p>$/
+    if (!footer.slice(2).every(line => image.test(line))) return post
+    return { ...post, markdownHtml: html.slice(0, start) }
   }
 
   const blocks = post.blockMap?.block
   const page = blocks?.[post.id]?.value
-  if (!page?.content || page.content.length < 4) return { body: post }
+  if (!page?.content || page.content.length < 4) return post
   const [rule, text, ...images] = page.content
     .slice(-4)
     .map(id => blocks[id]?.value)
   if (
     rule?.type !== 'divider' ||
     text?.type !== 'text' ||
-    text.properties?.title?.[0]?.[0] !== invitation ||
+    text.properties?.title?.[0]?.[0] !== legacyMessage ||
     !images.every(
       image => image?.type === 'image' && image.properties?.source?.[0]?.[0]
     )
   )
-    return { body: post }
+    return post
 
-  const codes = images.map(image =>
-    mapImgUrl(image.properties.source[0][0], image)
-  )
-  if (!codes.every(Boolean)) return { body: post }
   const value = { ...page, content: page.content.slice(0, -4) }
   const block = { ...blocks, [post.id]: { ...blocks[post.id], value } }
-  return { body: { ...post, blockMap: { ...post.blockMap, block } }, codes }
+  return { ...post, blockMap: { ...post.blockMap, block } }
 }
 
-export function Support({ codes }) {
+export function Support() {
+  const { message, alipay, wechat } = site.support || {}
+  const codes = [alipay, wechat]
+  if (
+    !codes.every(
+      src => typeof src === 'string' && /^(https:\/\/|\/(?!\/))\S+$/.test(src)
+    )
+  )
+    return null
   return (
     <section className={styles.support} aria-label='支持作者'>
-      <p>{invitation}</p>
+      {message && <p>{message}</p>}
       <details>
         <summary>
           <svg

@@ -31,6 +31,72 @@ describe('Obsidian publishing snapshot', () => {
   })
   afterEach(() => fs.rmSync(project, { recursive: true, force: true }))
 
+  it('follows the top-level writing folder across moves without changing the URL', () => {
+    const source = '03-笔记/系列/文章.md'
+    write(source, '---\npublished: true\nslug: stable\n---\n正文')
+    const [post] = prepare()
+    expect(post).toMatchObject({ type: 'Post', category: '笔记' })
+    fs.mkdirSync(path.join(vault, '01-观察'))
+    fs.renameSync(path.join(vault, source), path.join(vault, '01-观察/文章.md'))
+    expect(prepare()).toMatchObject([
+      { id: post.id, href: post.href, category: '观察' }
+    ])
+  })
+
+  it('keeps standalone pages and legacy exports independent of writing folders', () => {
+    write('02-思考/page.md', '---\ntype: Page\npublished: true\n---\n')
+    write('published/old.md', '---\nstatus: Published\ncategory: 旧文\n---\n')
+    write('99-写作管理/board.md', '# 看板')
+    const posts = prepare()
+    expect(posts).toHaveLength(2)
+    expect(posts.find(p => p.type === 'Page').category).toBe('')
+    expect(posts.find(p => p.type === 'Post').category).toBe('旧文')
+  })
+
+  it('keeps the full numbered filename as title across renames and preserves page titles', () => {
+    const first = '03-笔记/【笔记000】资产与负债.md'
+    write(first, '---\npublished: true\nslug: finance\n---\n正文')
+    write('links.md', '---\ntype: Page\ntitle: 友链\npublished: true\n---\n')
+    const catalog = prepare()
+    const note = catalog.find(p => p.type === 'Post')
+    expect(note).toMatchObject({ title: '【笔记000】资产与负债', href: '/article/finance' })
+    expect(catalog.find(p => p.type === 'Page').title).toBe('友链')
+    fs.renameSync(
+      path.join(vault, first),
+      path.join(vault, '03-笔记/【笔记007】新标题.md')
+    )
+    expect(prepare().find(p => p.type === 'Post')).toMatchObject({
+      title: '【笔记007】新标题',
+      href: note.href,
+      id: note.id
+    })
+  })
+
+  it('publishes only a checked boolean and removes unchecked notes from search and assets', () => {
+    write('diagram.png', 'image')
+    const note = fields =>
+      '---\nid: checkbox\n' + fields + '\n---\n正文\n\n![[diagram.png]]'
+    write('test.md', note('published: true'))
+    expect(prepare()).toMatchObject([{ id: 'checkbox', status: 'Published' }])
+    expect(read('search').checkbox).toContain('正文')
+    expect(assets()).toHaveLength(1)
+    write('test.md', note('published: false'))
+    expect(prepare()).toEqual([])
+    expect(read('search')).toEqual({})
+    expect(assets()).toHaveLength(0)
+    expect(() => read('body-checkbox')).toThrow()
+  })
+
+  it('prioritizes published over legacy status without bypassing protection', () => {
+    for (const [i, value] of ['false', 'null', '"true"', '1', ''].entries()) {
+      write(i + '.md', '---\nstatus: Published\npublished: ' + value + '\n---\nprivate')
+    }
+    write('protected.md', '---\npublished: true\nprotected: true\n---\nprivate')
+    write('locked.md', '---\npublished: true\npassword: secret\n---\nprivate')
+    write('open.md', '---\npublished: true\nstatus: Draft\n---\npublic')
+    expect(prepare()).toMatchObject([{ title: 'open', status: 'Published' }])
+  })
+
   it('marks only generated excerpts and keeps them available for other consumers', () => {
     write('manual.md', '---\nstatus: Published\nsummary: 写于ATEC2026预选赛后\n---\n正文')
     write('blank.md', '---\nstatus: Published\nsummary: "  "\n---\n自动摘录')

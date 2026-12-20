@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
-import { splitSupport } from '@/themes/journal/Support'
+import site from '@/content/site.json'
+import { withoutLegacySupport } from '@/themes/journal/Support'
 import { useRouter } from 'next/router'
 import {
   LayoutBase,
@@ -10,6 +11,14 @@ import {
 } from '@/themes/journal'
 
 jest.mock('next/router', () => ({ useRouter: jest.fn() }))
+jest.mock('@/content/site.json', () => ({
+  ...jest.requireActual('@/content/site.json'),
+  support: {
+    message: '感谢支持',
+    alipay: 'https://img.example.com/alipay.png',
+    wechat: 'https://img.example.com/wechat.png'
+  }
+}))
 beforeEach(() => useRouter.mockReturnValue({ query: {} }))
 
 jest.mock('@/lib/config', () => ({
@@ -304,7 +313,7 @@ it('collapses only a complete payment footer and preserves the original post', (
       '<p><img src="/md-assets/b.png" alt="b" loading="lazy"></p>'
     ].join('\n')
   const post = { ...note, type: 'Post', markdownHtml }
-  expect(splitSupport(post).body.markdownHtml).toBe(body)
+  expect(withoutLegacySupport(post).markdownHtml).toBe(body)
   expect(post.markdownHtml).toBe(markdownHtml)
   for (const html of [
     body,
@@ -312,7 +321,7 @@ it('collapses only a complete payment footer and preserves the original post', (
     markdownHtml + '\n<p>后记</p>'
   ]) {
     expect(
-      splitSupport({ ...post, markdownHtml: html }).body.markdownHtml
+      withoutLegacySupport({ ...post, markdownHtml: html }).markdownHtml
     ).toBe(html)
   }
   render(<LayoutSlug post={post} />)
@@ -320,7 +329,28 @@ it('collapses only a complete payment footer and preserves the original post', (
   expect(toggle.closest('details').open).toBe(false)
   fireEvent.click(toggle)
   expect(screen.getByAltText(/支付宝/)).toBeVisible()
-  expect(screen.getByAltText(/微信/)).toHaveAttribute('src', '/md-assets/b.png')
+  expect(screen.getByAltText(/微信/)).toHaveAttribute(
+    'src',
+    site.support.wechat
+  )
+  expect(screen.getByAltText(/支付宝/)).toHaveAttribute(
+    'src',
+    site.support.alipay
+  )
+})
+
+it('shows site support on new articles without any footer, but never on pages', () => {
+  const post = { ...note, type: 'Post', markdownHtml: '<p>正文</p>' }
+  const { rerender } = render(<LayoutSlug post={post} />)
+  expect(withoutLegacySupport(post)).toBe(post)
+  expect(screen.getByText(site.support.message)).toBeVisible()
+  expect(screen.getByText('请我喝一杯')).toBeVisible()
+  expect(screen.getByAltText(/支付宝/)).toHaveAttribute(
+    'src',
+    site.support.alipay
+  )
+  rerender(<LayoutSlug post={{ ...post, type: 'Page' }} />)
+  expect(screen.queryByText('请我喝一杯')).toBeNull()
 })
 
 it('keeps the source Notion blocks intact when grouping the two codes', () => {
@@ -341,8 +371,7 @@ it('keeps the source Notion blocks intact when grouping the two codes', () => {
     b: image('b')
   }
   const post = { ...note, type: 'Post', blockMap: { block } }
-  const { body, codes } = splitSupport(post)
+  const body = withoutLegacySupport(post)
   expect(body.blockMap.block.note.value.content).toEqual(['intro'])
-  expect(codes.map(src => src.split('?')[0])).toEqual(['a.png', 'b.png'])
   expect(block.note.value.content).toHaveLength(5)
 })

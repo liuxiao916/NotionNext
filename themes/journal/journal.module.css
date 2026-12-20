@@ -328,6 +328,8 @@
 }
 .article {
   --column: 732px;
+  --wide-left: clamp(0px, 50vw - 400px, 144px);
+  --wide-right: var(--wide-left);
   max-width: var(--column);
   margin: 0 auto;
   padding-top: clamp(32px, 4vw, 56px);
@@ -403,6 +405,9 @@
 }
 @media (min-width: 1080px) {
   .withToc {
+    /* Keep at least 32px between a wide image and the sticky outline. */
+    --wide-left: clamp(0px, 50vw - 548px, 160px);
+    --wide-right: clamp(0px, 5vw - 32px, 40px);
     max-width: none;
   }
   .withToc .reading {

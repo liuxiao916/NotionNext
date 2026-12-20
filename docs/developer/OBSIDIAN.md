@@ -32,6 +32,7 @@ Markdown 模式从 `content/site.json` 读取站点资料。更换 Obsidian 写�
 
 - `title` 和 `description` 设置站点名称与简介，已有的 `NEXT_PUBLIC_TITLE`、`NEXT_PUBLIC_DESCRIPTION` 环境变量优先。
 - `avatar` 和 `cover` 指向 `public/site/` 下的头像和封面，路径以 `/` 开头并省略 `public`。换图时可以替换文件或改用新文件名。
+- Journal 在两种数据源下都从 `content/site.json` 的 `support` 读取文章末尾的赞赏设置。`message` 是提示语，`alipay` 和 `wechat` 填两张收款码的 HTTPS 地址或站内绝对路径。文章正文无需再写收款码。删除 `support` 可关闭该区域，独立页面不显示。
 - `menu` 设置桌面与移动导航。每项填写 `title` 和 `href`，下拉菜单使用 `subMenus`。清空数组后恢复主题的默认菜单。
 - `notices` 设置 heo_rev 首页的轮播公告。每项填写 `title`，可选填 `url`。写成空数组即可关闭本地公告。
 - “关于”和“关于我”共用 `menu` 中“关于”的 `href`。在 Next.js 服务模式下，旧地址 `/about` 会永久重定向到这里设置的 HTTPS 个人主页。原关于页保留为草稿。
@@ -39,35 +40,46 @@ Markdown 模式从 `content/site.json` 读取站点资料。更换 Obsidian 写�
 
 ## 写作模板
 
+使用 Templater 时，可以将 [Journal 博客模板](./templates/Journal%20博客.md) 放到模板目录。模板沿用库中已有的图片上传设置。
+
+博客文章省略 `title`，网站直接使用文件名，保留分类编号并去掉 `.md`。例如 `【笔记000】导航实验记录.md` 在站内显示为「【笔记000】导航实验记录」。改标题或编号时重命名文件即可，保持 `slug` 不变。友链等独立页面和旧导出文件仍可用 `title` 指定显示名称。
+
+文章的分类取自博客根目录下的一级写作文件夹。例如 `03-笔记/系列/文章.md` 归入「笔记」。使用两位数字和短横线作为文件夹前缀，`99-` 留给管理笔记。移动到另一分类后，下次构建会更新分类。未使用这种目录结构的旧文仍可读取 `category`。
+
+## 写作时上传图片
+
+在已配置 PicGo 和阿里云 OSS 的 Obsidian 中，粘贴截图后等上传完成，插件会把图床链接写进笔记。`published` 只控制网页发布，图片的访问权限由图床决定。
+
+Journal 直接使用 Markdown 中的 HTTPS 图片地址。正文和封面使用外链时，构建不会把这些图片复制到 `public/md-assets/`，ECS 也不需要上传凭据。选择可长期访问的地址，避免使用会过期的签名链接。旧文章中仍在引用的本地附件要继续保留。
+
+下方示例中的图片地址用 PicGo 实际返回的地址替换。
+
 ```markdown
 ---
-title: 导航实验记录
 slug: navigation-notes
 date: 2026-12-20
-status: Draft
-category: 论文笔记
+published: false
 tags: [科研, 导航]
 summary: ""
-cover: ""
-color: "#365A83"
 ---
 
 ## 实验环境
 
 请参考 [[路径规划#实验设置|上次的参数]]。
 
-![[轨迹图.png|640]]
+![轨迹图](https://img.example.com/trajectory.png "图 1 · 导航轨迹")
 
 > [!NOTE] 记录
 > 公式 $v = d / t$。
 ```
 
-- 将 `status` 改成 `Published` 后，下次构建会发布。改回 `Draft` 后，下次构建会下架。文件所在文件夹和旧备份的 `draft` 布尔值不决定发布状态。
-- `Invisible` 可以通过网址访问，排除在列表、搜索、RSS 和站点地图之外。它不提供访问保护。未设置状态、其他状态、含非空密码或 `protected: true` 的文件都不会发布。
-- 默认类型为 `Post`，地址为 `/article/<slug>`。可以用 `NEXT_PUBLIC_POST_URL_PREFIX` 设置固定前缀。独立页面使用 `type: Page`，地址不加文章前缀。保留导出文章的 `id` 和 `slug` 可沿用历史网址。没有标题和 slug 时用文件名，建议显式填写 slug 以便改名。
+- 在 Obsidian 属性中把 `published` 设为复选框。新文章默认不勾选。勾选后下次构建发布，取消勾选后下次构建下架。源码中使用不带引号的 `true` 或 `false`。带密码或 `protected: true` 的文件仍会排除。
+- 仅当文件没有 `published` 字段时，才读取旧格式的 `status`。旧文的 `Published` 表示公开，`Invisible` 表示知道网址即可访问。旧文迁移时请移除 `status`，下架时取消勾选并保留 `published: false`。
+- 默认类型为 `Post`，地址为 `/article/<slug>`。可以用 `NEXT_PUBLIC_POST_URL_PREFIX` 设置固定前缀。独立页面使用 `type: Page`，地址不加文章前缀。保留原有的文章前缀和 `slug` 即可沿用历史网址。缺少 `slug` 时会使用文件名，重命名会改变网址。
 - 支持标准 Markdown、表格、脚注、代码、KaTeX、Wiki 链接、图片嵌入和基本 Callout。Mermaid 和代码高亮沿用主题的浏览器端组件。笔记嵌入显示为链接，不展开其他笔记。原始 HTML 默认转义，只允许简单高亮和换行。
-- 封面可填相对路径、带引号的 `"[[封面.png]]"` 或 HTTP(S) 地址。颜色用带引号的六位十六进制值。Journal 主题的文章列表只显示手动填写的 `summary`。留空时列表不显示摘要，搜索和 RSS 等功能仍可使用自动提取的正文片段。缺少日期时用文件修改时间。
-- 仅扫描博客根目录内的普通文件，跳过隐藏目录及内部软链接。把图片、PDF 放在博客目录内。Wiki 图片重名时请加路径。缺失图片、重复 slug 或重复 ID 会中止构建。文章里引用的本地附件会对外公开，请勿引用私人资料。
+- 文章不填 `cover` 时，分享卡片默认使用 `content/site.json` 指定的站点封面。个别文章仍可设置单独的封面。Journal 主题的文章列表只显示手动填写的 `summary`。留空时列表不显示摘要，搜索和 RSS 等功能仍可使用自动提取的正文片段。
+- `date` 控制文章日期和排序。新旧文章统一省略 `updated` 和 `id`。网站从文件修改时间读取更新时间，并根据文章前缀和 `slug` 生成内部标识。
+- 本地图片和 PDF 需要位于博客目录内。扫描会跳过隐藏目录及内部软链接。Wiki 图片重名时请加路径。缺失本地图片、重复 slug 或重复 ID 会中止构建。文章里引用的本地附件会对外公开，请勿引用私人资料。
 
 ## Journal 的学术文章排版
 

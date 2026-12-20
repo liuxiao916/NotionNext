@@ -1,0 +1,102 @@
+/* Journal · Obsidian Reading view and Live Preview. Scope all layout rules to
+   the three opt-in callouts, including in split panes and narrow windows. */
+.callout:is(
+  [data-callout='gallery-2'],
+  [data-callout='gallery-3'],
+  [data-callout='wide']
+) {
+  container: journal-figure / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-block: 1.65em;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  mix-blend-mode: normal;
+  --journal-columns: 1;
+}
+.callout[data-callout='gallery-2'] {
+  --journal-columns: 2;
+}
+.callout[data-callout='gallery-3'] {
+  --journal-columns: 3;
+}
+.callout:is(
+  [data-callout='gallery-2'],
+  [data-callout='gallery-3'],
+  [data-callout='wide']
+) {
+  & > .callout-title {
+    order: 1;
+    justify-content: center;
+    color: var(--text-muted);
+    font-size: 14px;
+    font-weight: normal;
+    text-align: center;
+    padding: 0;
+  }
+  & > .callout-title > .callout-icon,
+  & > .callout-content > p > br,
+  & > .callout-content > br {
+    display: none;
+  }
+  & > .callout-content {
+    display: grid;
+    grid-template-columns: repeat(var(--journal-columns), minmax(0, 1fr));
+    gap: 20px 14px;
+    margin: 0;
+    padding: 0;
+  }
+  & > .callout-content > p {
+    display: contents;
+  }
+  & .image-embed {
+    display: block;
+    min-width: 0;
+    max-width: 100%;
+    margin-inline: auto;
+    text-align: center;
+  }
+  & img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin-inline: auto;
+    border-radius: 4px;
+  }
+  /* Remote images in a callout have no .image-embed wrapper. */
+  & .callout-content > p > img:not([width]),
+  & .callout-content > img:not([width]),
+  & .image-embed:not([width]),
+  & .image-embed:not([width]) img:not([width]) {
+    width: 100%;
+  }
+}
+/* Only show descriptive aliases when Obsidian exposes them on the embed. */
+.callout:is([data-callout='gallery-2'], [data-callout='gallery-3'])
+  .image-embed[alt]:not(
+    [alt=''],
+    [alt$='.png' i],
+    [alt$='.jpg' i],
+    [alt$='.jpeg' i],
+    [alt$='.webp' i],
+    [alt$='.avif' i],
+    [alt$='.gif' i],
+    [alt^='http' i]
+  )::after {
+  content: attr(alt);
+  display: block;
+  margin-top: 7px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+@container journal-figure (max-width: 498px) {
+  .callout:is([data-callout='gallery-2'], [data-callout='gallery-3'])
+    > .callout-content {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

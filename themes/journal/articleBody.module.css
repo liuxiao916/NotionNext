@@ -211,6 +211,60 @@
   content: attr(data-caption);
 }
 
+.body :global(.markdown-body) figure[data-layout] {
+  margin-block: 1.65em;
+}
+.body figure[data-layout] > div {
+  display: grid;
+  gap: 20px 14px;
+  grid-template-columns: repeat(var(--figure-columns, 1), minmax(0, 1fr));
+}
+.body [data-layout='gallery-2'] {
+  --figure-columns: 2;
+}
+.body [data-layout='gallery-3'] {
+  --figure-columns: 3;
+}
+.body figure[data-layout] figure {
+  min-width: 0;
+  margin: 0;
+}
+.body :global(.markdown-body) figure[data-layout] img {
+  margin: auto;
+  height: auto;
+}
+.body figure[data-layout] img:not([width]) {
+  width: 100%;
+}
+.body figure[data-layout] figcaption {
+  color: var(--mid);
+  font-size: 13px;
+  line-height: 1.6;
+  text-align: center;
+  margin-top: 7px;
+}
+.body figure[data-layout] > figcaption {
+  margin-top: 12px;
+  font-size: 14px;
+  font-family: var(--serif);
+}
+@media (max-width: 560px) {
+  .body figure[data-layout] > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* Expand the clipping box along with the figure. The text column stays put. */
+.body
+  :global(#notion-article):has(
+    > :global(.markdown-body) > [data-layout='wide']
+  ) {
+  margin-inline: calc(-1 * var(--wide-left)) calc(-1 * var(--wide-right));
+  padding-inline: var(--wide-left) var(--wide-right);
+}
+.body :global(.markdown-body) > figure[data-layout='wide'] {
+  margin-inline: calc(-1 * var(--wide-left)) calc(-1 * var(--wide-right));
+}
+
 /* Quotes stay on paper. Notes and personal observations use a tinted inset. */
 .body blockquote,
 .body :global(.notion-quote) {

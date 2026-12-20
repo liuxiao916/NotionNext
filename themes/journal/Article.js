@@ -4,7 +4,7 @@ import dynamic from 'next/dynamic'
 import ArticleBody from './ArticleBody'
 import { authorSummary } from './config'
 import { Contents } from './Contents'
-import { splitSupport, Support } from './Support'
+import { Support, withoutLegacySupport } from './Support'
 import styles from './journal.module.css'
 
 const Comment = dynamic(() => import('@/components/Comment'), { ssr: false })
@@ -15,7 +15,7 @@ export function LayoutSlug(props) {
   if (!post) return null
   const article = post.type === 'Post'
   const summary = article && authorSummary(post)
-  const { body, codes } = splitSupport(post)
+  const body = withoutLegacySupport(post)
   const items = (post.toc || [])
     .filter(item => item.id && item.text)
     .map(item => ({
@@ -65,7 +65,7 @@ export function LayoutSlug(props) {
         {hasContents && <Contents items={items} key={post.id} />}
         <ArticleBody post={body} key={'body-' + post.id} />
       </div>
-      {codes && <Support key={post.id} codes={codes} />}
+      {article && <Support key={post.id} />}
       {article && (prev || next) && (
         <nav className={styles.around} aria-label='相邻文章'>
           {prev && (

@@ -3,6 +3,11 @@
   "description": "一位博士生的笔记与思考",
   "avatar": "/site/avatar.jpg",
   "cover": "/site/cover.jpg",
+  "support": {
+    "message": "义父，请我喝杯蜜雪冰城吧。",
+    "alipay": "https://xiao-pic.oss-cn-shenzhen.aliyuncs.com/pic/img/blog/e6ec609eead538ac3c70e85f48eb09ddc78b367302df48feb65dc09a8e24f401.png",
+    "wechat": "https://xiao-pic.oss-cn-shenzhen.aliyuncs.com/pic/img/blog/a733db6b8fc7c5077b9ec8459ebddc00bafea45f807e36ef0bc6383cc2436c5f.png"
+  },
   "menu": [
     { "title": "友链", "href": "/links" },
     {

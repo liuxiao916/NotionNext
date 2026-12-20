@@ -1,0 +1,42 @@
+#!/bin/bash
+# Installed separately by the administrator. Runs as blog-build, never as root.
+set -euo pipefail
+[[ $(id -un) == blog-build ]]
+cd /data/blog/build/source
+target=$1
+dest=$2
+[[ $target =~ ^[0-9a-f]{40}$ && $dest == /data/blog/releases/.stage-* ]]
+git diff --quiet && git diff --cached --quiet || { echo 'Dirty checkout'; exit 1; }
+
+# The first ECS install already has a verified Linux dependency tree.
+deps() { sha256sum package.json yarn.lock; node --version; yarn --version; }
+stamp=/data/blog/build/dependencies.sha256
+if [[ ! -e $stamp && -s node_modules/.yarn-integrity && $(git rev-parse HEAD) == 717212dfe214bcb69b414cb7e15c5d14c5cc2016 ]]; then
+  deps > "$stamp"
+fi
+
+git fetch --quiet --no-tags origin refs/heads/main:refs/remotes/origin/main
+[[ $(git rev-parse origin/main) == "$target" ]] || { echo 'main moved during fetch'; exit 1; }
+git merge --ff-only --no-stat "$target"
+[[ $(git rev-parse HEAD) == "$target" ]]
+if [[ ! -x node_modules/.bin/next || ! -f $stamp ]] || ! deps | cmp -s "$stamp" -; then
+  yarn install --frozen-lockfile --ignore-scripts --non-interactive --network-timeout 120000
+  deps > "$stamp"
+fi
+
+# Next updates this tracked declaration even on a failed build.
+trap 'git restore --worktree -- next-env.d.ts' EXIT
+export NEXT_BUILD_STANDALONE=true
+npm run blog:build:low-memory
+web=$dest/web
+publisher=$dest/publisher
+mkdir -p "$web" "$publisher/content"
+cp -R .next-markdown/standalone/. "$web/"
+cp -R public/. "$web/public/"
+cp -R .next-markdown/static "$web/.next-markdown/"
+cp -R content/pages "$publisher/content/"
+cp /etc/blog/serve-notes.cjs "$publisher/"
+node_modules/.bin/esbuild lib/markdown/publisher.js --platform=node --target=node22 --format=cjs --bundle --outfile="$publisher/publish.cjs"
+test -s "$web/public/robots.txt"
+test -s "$web/.next-markdown/BUILD_ID"
+test -s "$web/server.js"

@@ -1,0 +1,11 @@
+[Unit]
+Description=Check the Journal main branch every 10 minutes
+
+[Timer]
+OnCalendar=*-*-* *:00/10:00
+AccuracySec=1s
+Persistent=true
+Unit=blog-deploy.service
+
+[Install]
+WantedBy=timers.target

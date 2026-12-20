@@ -527,6 +527,9 @@ module.exports = phase => {
   if (liveMarkdown) {
     // A previous static build may have generated a file at the dynamic URL.
     fs.rmSync(path.join(__dirname, 'public', 'sitemap.xml'), { force: true })
+    // The live homepage is SSR, so its static generation hook never runs.
+    const { renderRobotsTxt } = require('./lib/utils/robots.txt')
+    fs.writeFileSync(path.join(__dirname, 'public', 'robots.txt'), renderRobotsTxt(BLOG.LINK))
     return config
   }
   if (BLOG.DATA_SOURCE === 'markdown') {

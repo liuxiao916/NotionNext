@@ -1,0 +1,200 @@
+#!/usr/bin/python3
+"""Root-owned release coordinator. Only the sandboxed build user runs Git and npm."""
+import argparse
+import fcntl
+import json
+import os
+import re
+import shutil
+import stat
+import subprocess
+import sys
+import tempfile
+import time
+from http.client import HTTPConnection, HTTPException
+from pathlib import Path
+
+BASE = Path('/data/blog')
+RELEASES = BASE / 'releases'
+CURRENT = BASE / 'current'
+STATE = BASE / 'deploy.json'
+REPO = 'https://github.com/liuxiao916/NotionNext.git'
+SERVICES = ['blog-publisher.service', 'blog-web.service']
+
+
+def as_builder(*args, stage=None):
+    command = ['systemd-run', '--quiet', '--collect', '--pipe', '--wait',
+               '--working-directory=/data/blog/build',
+               '-E', 'HOME=/data/blog/build', '-E', 'GIT_TERMINAL_PROMPT=0',
+               '-E', 'PATH=/opt/blog/bin:/usr/bin:/bin', '-E', 'NEXT_TELEMETRY_DISABLED=1']
+    writable = '/data/blog/build' + (' ' + str(stage) if stage else '')
+    for prop in ['User=blog-build', 'Group=blog-build', 'PrivateTmp=yes', 'ProtectHome=yes',
+                 'NoNewPrivileges=yes', 'ProtectSystem=strict', 'InaccessiblePaths=/data/obsidian',
+                 'ReadWritePaths=' + writable, 'CPUQuota=150%', 'Nice=10', 'KillMode=control-group',
+                 'MemoryHigh=1850M', 'MemoryMax=2200M', 'MemorySwapMax=512M',
+                 'RuntimeMaxSec=' + ('30min' if stage else '90s')]:
+        command.extend(['-p', prop])
+    return subprocess.run(command + list(args), check=True, text=True,
+                          stdout=None if stage else subprocess.PIPE).stdout
+
+
+def remote_head():
+    line = as_builder('/usr/bin/git', 'ls-remote', '--exit-code', REPO, 'refs/heads/main')
+    match = re.fullmatch(r'([0-9a-f]{40})\s+refs/heads/main', line.strip())
+    if not match:
+        raise RuntimeError('Invalid main ref')
+    return match[1]
+
+
+def release(name):
+    # The original manual release used an eight-character commit ID.
+    if not re.fullmatch(r'[a-f0-9]{40}|717212df', name):
+        raise ValueError('Invalid release name')
+    return RELEASES / name
+
+
+def save(state):
+    temp = STATE.with_suffix('.tmp')
+    temp.write_text(json.dumps(state) + '\n')
+    temp.replace(STATE)
+
+
+def prepare(target):
+    dest = release(target)
+    if dest.exists():
+        raise RuntimeError('Untracked release directory: ' + str(dest))
+    stage = Path(tempfile.mkdtemp(prefix='.stage-', dir=RELEASES))
+    try:
+        shutil.chown(stage, user='blog-build', group='blog-build')
+        as_builder('/etc/blog/build-release', target, str(stage), stage=stage)
+        # Freeze the result before installing any privileged paths. Reject
+        # symlinks, special files and hard links from the unprivileged builder.
+        for entry in [stage, *stage.rglob('*')]:
+            st = entry.lstat()
+            directory = stat.S_ISDIR(st.st_mode)
+            if not directory and (not stat.S_ISREG(st.st_mode) or st.st_nlink != 1):
+                raise RuntimeError('Unexpected build output: ' + str(entry))
+            os.chown(entry, 0, 0, follow_symlinks=False)
+            entry.chmod(0o755 if directory else 0o644)
+        cache = stage / 'web/.next-markdown/cache'
+        cache.mkdir(exist_ok=True)
+        shutil.chown(cache, user='blog-web', group='blog-web')
+        cache.chmod(0o750)
+        (stage / 'web/.markdown-cache').symlink_to(BASE / 'cache')
+        (stage / 'publisher/.markdown-cache').symlink_to(BASE / 'cache/work')
+        stage.rename(dest)
+    finally:
+        if stage.exists():
+            shutil.rmtree(stage)
+
+
+def get(path):
+    conn = HTTPConnection('127.0.0.1', 3001, timeout=5)
+    try:
+        conn.request('GET', path)
+        response = conn.getresponse()
+        if response.status != 200:
+            raise RuntimeError(f'{path} HTTP {response.status}')
+        return response.read()
+    finally:
+        conn.close()
+
+
+def health(version):
+    directory = release(version) / 'web'
+    build = (directory / '.next-markdown/BUILD_ID').read_bytes().strip()
+    if not build or b'"buildId":"' + build + b'"' not in get('/'):
+        raise RuntimeError('Unexpected website build')
+    if b'<urlset' not in get('/sitemap.xml') or b'<rss' not in get('/rss/feed.xml'):
+        raise RuntimeError('Invalid sitemap or RSS')
+    if version != '717212df':
+        robots = get('/robots.txt')
+        if b'User-agent: *' not in robots or b'/sitemap.xml' not in robots:
+            raise RuntimeError('Invalid robots.txt')
+    for unit in SERVICES:
+        pid = subprocess.check_output(['systemctl', 'show', '-p', 'MainPID', '--value', unit],
+                                      text=True).strip()
+        expected = directory if unit == 'blog-web.service' else release(version) / 'publisher'
+        if Path('/proc', pid, 'cwd').resolve() != expected:
+            raise RuntimeError('Wrong service version: ' + unit)
+
+
+def activate(version):
+    dest = release(version)
+    if not (dest / 'web/server.js').is_file():
+        raise RuntimeError('Missing server')
+    temp = BASE / '.current-next'
+    temp.unlink(missing_ok=True)
+    temp.symlink_to(dest)
+    temp.replace(CURRENT)
+    subprocess.run(['systemctl', 'reset-failed', *SERVICES], check=False)
+    subprocess.run(['systemctl', 'restart', *SERVICES], check=True, timeout=120)
+    for index in range(12):
+        try:
+            health(version)
+            return
+        except (OSError, RuntimeError, HTTPException):
+            if index == 11:
+                raise
+            time.sleep(1)
+
+
+def recover(state):
+    target = state['pending']
+    previous = state['history'][0]
+    print('Restoring', previous, flush=True)
+    activate(previous)
+    if target not in state['history']:
+        shutil.rmtree(release(target), ignore_errors=True)
+        state['hold'] = target
+    del state['pending']
+    save(state)
+
+
+def deploy(rollback=False, retry=False):
+    if STATE.exists():
+        state = json.loads(STATE.read_text())
+    else:
+        state = {'history': [CURRENT.resolve(strict=True).name]}
+    if state.get('pending'):
+        recover(state)
+        return
+    history = state['history']
+    current = history[0]
+    if CURRENT.resolve(strict=True) != release(current):
+        raise RuntimeError('Current link differs from deployment history')
+    if rollback:
+        if len(history) < 2:
+            raise RuntimeError('No previous successful release')
+        target = history[1]
+    else:
+        target = remote_head()
+        if target.startswith(current) or (target == state.get('hold') and not retry):
+            print('No deployment needed. Active:', current, 'main:', target)
+            return
+        print('Deploying main:', target, flush=True)
+        if target not in history:
+            prepare(target)
+    state['pending'] = target
+    save(state)
+    try:
+        activate(target)
+    except BaseException:
+        recover(state)
+        raise
+    versions = [target] + [v for v in history if v != target]
+    save({'history': versions[:3], 'hold': current if rollback else None})
+    print('Active release:', target, flush=True)
+    for expired in versions[3:]:
+        shutil.rmtree(release(expired))
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser()
+    choices = parser.add_mutually_exclusive_group()
+    choices.add_argument('--rollback', action='store_true')
+    choices.add_argument('--retry', action='store_true')
+    args = parser.parse_args()
+    with (BASE / 'deploy.lock').open('a') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        deploy(args.rollback or Path(sys.argv[0]).name == 'blog-rollback', args.retry)

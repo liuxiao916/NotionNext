@@ -1,0 +1,13 @@
+[Unit]
+Description=Check main and deploy a new Journal release when needed
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/blog-deploy
+TimeoutStartSec=40min
+UMask=0022
+PrivateTmp=true
+ProtectHome=true
+NoNewPrivileges=true

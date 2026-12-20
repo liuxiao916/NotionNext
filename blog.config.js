@@ -7,7 +7,7 @@ const BLOG = {
   NOTION_PAGE_ID:
     process.env.NOTION_PAGE_ID ||
     '02ab3b8678004aa69e9e415905ef32a5,en:7c1d570661754c8fbc568e00a01fd70e',
-  THEME: process.env.NEXT_PUBLIC_THEME || 'heo_rev', // 主题名对应 themes 目录下的文件夹名
+  THEME: process.env.NEXT_PUBLIC_THEME || 'journal', // 主题名对应 themes 目录下的文件夹名
   ABOUT_URL: require('./content/site.json').menu?.find(item => item.title === '关于')?.href,
   LANG: process.env.NEXT_PUBLIC_LANG || 'zh-CN', // e.g 'zh-CN','en-US'  see /lib/lang.js for more.
   SINCE: process.env.NEXT_PUBLIC_SINCE || 2025, // e.g if leave this empty, current year will be used.

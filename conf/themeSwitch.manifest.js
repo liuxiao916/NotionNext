@@ -11,6 +11,11 @@
 
 /** @type {Record<string, { name?: string, summary?: string, cover?: string, coverWebp?: string, rootId?: string, tier?: 'free' | 'paid', settings?: Array<{ key: string, label: string, type: 'boolean' | 'text' | 'number' | 'select', defaultValue: string | number | boolean, options?: Array<{ label: string, value: string | number | boolean }> }>, palette?: Array<{ key: string, cssVar: string, label: string, defaultValue: string }> }>} */
 export const THEME_SWITCH_MANIFEST = {
+  journal: {
+    name: 'Journal',
+    summary: '研究手记。个人介绍、山景摄影和带手写摘要的单栏文章列表。',
+    coverWebp: ''
+  },
   editorial: {
     name: 'Editorial',
     summary: '现代杂志刊物风：原生适配暖纸白浅色纸刊与碳黑电影深色双模，严整对称双栏刊头与三栏长文阅读。',

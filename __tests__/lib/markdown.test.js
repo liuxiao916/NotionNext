@@ -173,3 +173,51 @@ describe('Obsidian publishing snapshot', () => {
     expect(prepare).toThrow(/Duplicate/)
   })
 })
+
+it('retains escaped LaTeX, authored captions and note types without exposing file names as captions', () => {
+  const { renderMarkdown } = require('@/lib/markdown/render')
+  const { html } = renderMarkdown([
+    '行内 $x^2$',
+    '$$\nx < y\n$$',
+    '![file.png](image.png "图 1 · 控制框架")',
+    '![[example.png|训练过程]]',
+    '![file.jpg](file.jpg)',
+    '> [!NOTE] 我的理解\n> 内容',
+    '> 💡 提示',
+    '> 普通引用',
+    '~~~text\n$x^2$\n~~~'
+  ].join('\n\n'), path => '/md-assets/' + path)
+  expect(html).toContain('<eq data-latex="x^2">')
+  expect(html).toContain('<eqn data-latex="x &lt; y">')
+  expect(html).toContain('data-caption="图 1 · 控制框架"')
+  expect(html).toContain('data-caption="训练过程"')
+  expect(html.match(/data-caption=/g)).toHaveLength(2)
+  expect(html).toContain('data-callout="note"')
+  expect(html).toContain('data-callout="idea"')
+  expect(html).toContain('<blockquote>\n<p>普通引用')
+  expect(html).toContain('$x^2$')
+})
+
+it('pairs bold around Chinese punctuation while leaving literal code alone', () => {
+  const { renderMarkdown } = require('@/lib/markdown/render')
+  const example = '动作**，输出控制指令。**这样'
+  const {html} = renderMarkdown([example, '**视觉伺服（Visual Servoing）**研究', '`' + example + '`', '普通**加粗**，接着**第二次**加粗'].join('\n\n'))
+  expect(html).toContain('动作<strong>，输出控制指令。</strong>这样')
+  expect(html).toContain('<strong>视觉伺服（Visual Servoing）</strong>研究')
+  expect(html).toContain('<code>' + example + '</code>')
+  expect(html).toContain('普通<strong>加粗</strong>，接着<strong>第二次</strong>加粗')
+})
+
+it('separates adjacent bold code labels without interpreting escaped stars', () => {
+  const { renderMarkdown } = require('@/lib/markdown/render')
+  const { html } = renderMarkdown([
+    '**`Expand`****：生成候选运动段**',
+    '**动量****`momentum_score`**',
+    '我们采用**平均交并比作为评价指标。**mIoU',
+    '\\*\\*示例\\*\\*'
+  ].join('\n\n'))
+  expect(html).toContain('<strong><code>Expand</code></strong><strong>：生成候选运动段</strong>')
+  expect(html).toContain('<strong>动量</strong><strong><code>momentum_score</code></strong>')
+  expect(html).toContain('我们采用<strong>平均交并比作为评价指标。</strong>mIoU')
+  expect(html).toContain('**示例**')
+})

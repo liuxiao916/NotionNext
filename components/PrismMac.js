@@ -22,10 +22,10 @@ const PRISM_MAC_STYLE_PATH = '/css/prism-mac-style.css'
  * @author https://github.com/txs/
  * @returns
  */
-const PrismMac = () => {
+const PrismMac = ({ themedCode = false }) => {
   const pathname = usePathname()
   const { isDarkMode } = useGlobal()
-  const codeMacBar = siteConfig('CODE_MAC_BAR')
+  const codeMacBar = !themedCode && siteConfig('CODE_MAC_BAR')
   const prismjsAutoLoader = siteConfig('PRISM_JS_AUTO_LOADER')
   const prismjsPath = siteConfig('PRISM_JS_PATH')
 
@@ -35,9 +35,9 @@ const PrismMac = () => {
   const prismThemePrefixPath = siteConfig('PRISM_THEME_PREFIX_PATH')
 
   const mermaidCDN = siteConfig('MERMAID_CDN')
-  const codeLineNumbers = siteConfig('CODE_LINE_NUMBERS')
+  const codeLineNumbers = !themedCode && siteConfig('CODE_LINE_NUMBERS')
 
-  const codeCollapse = siteConfig('CODE_COLLAPSE')
+  const codeCollapse = !themedCode && siteConfig('CODE_COLLAPSE')
   const codeCollapseExpandDefault = siteConfig('CODE_COLLAPSE_EXPAND_DEFAULT')
 
   useEffect(() => {
@@ -164,11 +164,23 @@ const PrismMac = () => {
         initTimer = null
       }
 
-      loadCodeStyleSheets()
+      if (!themedCode) loadCodeStyleSheets()
 
       // 先用本地 Prism 渲染，避免外部 autoloader 阻塞基础代码增强。
       renderCodeEnhancements()
       observeNewCodeBlocks(article)
+
+      if (themedCode && article.querySelector('pre.language-bash, pre.language-python')) {
+        // Keep the common notebook languages usable without a CDN.
+        Promise.all([
+          import('prismjs/components/prism-bash'),
+          import('prismjs/components/prism-python')
+        ]).then(() => {
+          if (!isDisposed) renderCodeEnhancements()
+        }).catch(err => {
+          console.warn('[PrismMac] local language load failed:', err)
+        })
+      }
 
       loadExternalResource(prismjsAutoLoader, 'js')
         .then(() => {
@@ -196,7 +208,7 @@ const PrismMac = () => {
       closeCodeSidePanel()
       cleanupPrism()
     }
-  }, [pathname, isDarkMode])
+  }, [pathname, isDarkMode, themedCode])
 
   return <></>
 }

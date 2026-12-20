@@ -462,10 +462,6 @@
 .article :global(.markdown-body) a {
   color: var(--mark);
 }
-.article :global(.markdown-body) blockquote {
-  background: var(--wash);
-  border-color: var(--mark);
-}
 .support {
   margin-top: 48px;
   text-align: center;

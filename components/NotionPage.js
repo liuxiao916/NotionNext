@@ -17,7 +17,7 @@ import OriginalityProof from './OriginalityProof'
  * @param {*} param0
  * @returns
  */
-const NotionPage = ({ post, className }) => {
+const NotionPage = ({ post, className, themedCode = false }) => {
   const markdown = BLOG.DATA_SOURCE === 'markdown' && typeof post?.markdownHtml === 'string'
   // 是否关闭数据库和画册的点击跳转
   const POST_DISABLE_GALLERY_CLICK = siteConfig('POST_DISABLE_GALLERY_CLICK')
@@ -204,7 +204,7 @@ const NotionPage = ({ post, className }) => {
 
       <AdEmbed />
       <OriginalityProof proof={post?.originalityProof} />
-      {(markdown ? post.markdownHtml.includes('<pre') : hasCodeBlock(post?.blockMap)) && <PrismMac />}
+      {(markdown ? post.markdownHtml.includes('<pre') : hasCodeBlock(post?.blockMap)) && <PrismMac themedCode={themedCode} />}
     </div>
   )
 }

@@ -1,7 +1,7 @@
 import ArticleLock from '@/components/ArticleLock'
-import NotionPage from '@/components/NotionPage'
 import Link from '@/components/SmartLink'
 import dynamic from 'next/dynamic'
+import ArticleBody from './ArticleBody'
 import { authorSummary } from './config'
 import { Contents } from './Contents'
 import { splitSupport, Support } from './Support'
@@ -63,9 +63,7 @@ export function LayoutSlug(props) {
       </header>
       <div className={styles.reading}>
         {hasContents && <Contents items={items} key={post.id} />}
-        <div id='article-wrapper'>
-          <NotionPage post={body} />
-        </div>
+        <ArticleBody post={body} key={'body-' + post.id} />
       </div>
       {codes && <Support key={post.id} codes={codes} />}
       {article && (prev || next) && (

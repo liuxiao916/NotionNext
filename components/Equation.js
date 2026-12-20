@@ -21,6 +21,7 @@ export const Equation = ({ block, math, inline = false, className, ...rest }) =>
     <span
       role='button'
       tabIndex={0}
+      data-latex={math}
       className={`notion-equation ${inline ? 'notion-equation-inline' : 'notion-equation-block'}`}
     >
       <Katex math={math} settings={katexSettings} {...rest} />

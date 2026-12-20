@@ -1,0 +1,262 @@
+.body {
+  min-width: 0;
+  --code-paper: #f1f2ee;
+  --code-accent: #345d80;
+  --literal: #2e695e;
+  --hint: #33685d;
+}
+:global(.dark) .body {
+  --code-paper: #232b30;
+  --code-accent: #9ac7eb;
+  --literal: #a4d8bd;
+  --hint: #a4d8bd;
+}
+
+/* Give wide equations their own scroll area and keep the copy affordance visible. */
+.body [data-latex] {
+  cursor: pointer;
+  text-autospace: no-autospace;
+  border-radius: 4px;
+  scrollbar-width: thin;
+}
+.body [data-latex]:is(:hover, :focus-visible) {
+  background: var(--wash);
+}
+.body :global(.katex) {
+  font-size: 1.08em;
+  overflow-wrap: normal;
+}
+.body eq,
+.body :global(.notion-equation-inline) {
+  display: inline-block;
+  max-width: calc(100% - 0.44em);
+  overflow-x: auto;
+  vertical-align: middle;
+  margin-inline: 0.22em;
+  line-height: 1.45;
+}
+.body eq > :global(.katex) {
+  display: block;
+  width: max-content;
+  padding-block: 0.11em;
+}
+.body eqn,
+.body :global(.notion-equation-block) {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  margin-block: 1.6em;
+  max-width: 100%;
+  padding: 6px 2px;
+}
+.body eqn > :global(.katex-display),
+.body :global(.notion-equation-block) > span {
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  padding: 0.5em 0;
+  margin: 0;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+.body :global(.katex-display) > :global(.katex) {
+  width: max-content;
+  min-width: 100%;
+}
+.body eqn::after,
+.body :global(.notion-equation-block)::after {
+  content: 'LaTeX';
+  min-width: 48px;
+  text-align: center;
+  flex: none;
+  color: var(--mid);
+  font: 11px/1.8 var(--mono);
+  padding: 0 6px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+.body
+  :is(eqn, :global(.notion-equation-block)):is(:hover, :focus-visible)::after {
+  color: var(--mark);
+  border-color: currentColor;
+  content: '复制';
+}
+.notice:not(:empty) {
+  position: fixed;
+  bottom: 32px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 310;
+  color: var(--paper);
+  background: var(--ink);
+  border-radius: 6px;
+  font-size: 14px;
+  padding: 8px 18px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* Prism supplies highlighting, language labels, and clipboard feedback. */
+.body :not(pre) > code:not([class*='language-']) {
+  background: var(--wash);
+  font: 0.88em/1.5 var(--mono);
+  color: var(--hint);
+  padding: 0.14em 0.34em;
+  border-radius: 4px;
+}
+.body :global(.code-toolbar) {
+  position: relative;
+  margin-block: 1.35em;
+  background: var(--code-paper);
+  border-radius: 9px;
+  box-shadow: none;
+  padding: 40px 0 0;
+  overflow: hidden;
+  text-autospace: no-autospace;
+}
+.body pre:global(.notion-code),
+.body :global(.code-toolbar) pre {
+  font: 14px/1.75 var(--mono);
+  color: var(--ink);
+  padding: 16px 20px;
+  margin: 0;
+  background: var(--code-paper) !important;
+  white-space: pre;
+  overflow: auto;
+  scrollbar-width: thin;
+  text-shadow: none;
+  tab-size: 4;
+}
+.body pre code {
+  font: inherit;
+  color: inherit;
+  white-space: pre;
+  word-spacing: normal;
+  text-shadow: none;
+}
+.body :global(.code-toolbar) > :global(.toolbar) {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 40px;
+  opacity: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+  padding-inline: 20px 10px;
+}
+.body
+  :global(.code-toolbar)
+  > :global(.toolbar)
+  > :global(.toolbar-item)
+  > :is(span, button) {
+  color: var(--mid);
+  background: none;
+  font: 12px/1.5 var(--mono);
+  box-shadow: none;
+  padding: 0;
+}
+.body
+  :global(.code-toolbar)
+  > :global(.toolbar)
+  > :global(.toolbar-item)
+  > button {
+  font-family: system-ui, sans-serif;
+  padding: 8px 10px;
+  cursor: pointer;
+  color: var(--mark);
+}
+.body :global(.token.comment),
+.body :global(.token.prolog) {
+  color: var(--mid);
+  font-style: italic;
+}
+.body :global(.token.keyword),
+.body :global(.token.operator),
+.body :global(.token.boolean) {
+  color: var(--mark);
+}
+.body :global(.token.function),
+.body :global(.token.class-name),
+.body :global(.token.builtin) {
+  color: var(--code-accent);
+}
+.body :global(.token.number),
+.body :global(.token.string),
+.body :global(.token.variable) {
+  color: var(--literal);
+}
+
+/* Keep figures close to their captions. */
+.body :global(.markdown-body) img {
+  max-width: 100%;
+  margin: 1.55em auto;
+  border-radius: 4px;
+}
+.body [data-caption] > img {
+  margin-bottom: 0;
+}
+.body [data-caption]::after,
+.body :global(.notion-asset-caption) {
+  display: block;
+  margin: 10px auto 1.8em;
+  max-width: 92%;
+  color: var(--mid);
+  text-align: center;
+  font-size: 14px;
+  line-height: 1.65;
+}
+.body [data-caption]::after {
+  content: attr(data-caption);
+}
+
+/* Quotes stay on paper. Notes and personal observations use a tinted inset. */
+.body blockquote,
+.body :global(.notion-quote) {
+  margin-block: 1.5em;
+  border: 0;
+  border-left: 2px solid var(--mark);
+  padding: 0.25em 0 0.25em 1.15em;
+  color: var(--mid);
+  font-family: var(--serif);
+  line-height: 1.85;
+  background: transparent;
+}
+.body blockquote > * + * {
+  margin-top: 0.75em;
+}
+.body blockquote[data-callout],
+.body :global(.notion-callout) {
+  font-family: inherit;
+  border: 0;
+  border-radius: 8px;
+  background: var(--wash);
+  color: var(--ink);
+  padding: 1em 1.25em;
+}
+.body :global(.markdown-callout) > p:first-child::first-line {
+  color: var(--hint);
+  font-weight: 600;
+}
+.body blockquote:is([data-callout='warning'], [data-callout='caution']) {
+  background: color-mix(in srgb, var(--sun) 12%, var(--paper));
+}
+.body
+  blockquote:is([data-callout='warning'], [data-callout='caution'])
+  > p:first-child::first-line {
+  color: var(--mark);
+}
+@media (max-width: 760px) {
+  .body pre:global(.notion-code) {
+    font-size: 13px;
+    padding-inline: 14px;
+  }
+  .body eqn {
+    gap: 6px;
+    margin-block: 1.2em;
+  }
+  .body blockquote[data-callout] {
+    padding: 0.85em 1em;
+  }
+}

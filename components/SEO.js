@@ -73,7 +73,7 @@ const SEO = props => {
   const canonicalUrl = String(url || LINK).split('#')[0].split('?')[0].replace(/\/+$/, '') || LINK
   const hasThemeQueryParam =
     Boolean(router?.query?.theme) || /[?&]theme=/i.test(String(router?.asPath || ''))
-  const robotsContent = hasThemeQueryParam
+  const robotsContent = hasThemeQueryParam || post?.status === 'Invisible'
     ? 'noindex, follow'
     : meta?.robots || 'follow, index, max-snippet:-1, max-image-preview:large, max-video-preview:-1'
   const TITLE = siteInfo?.title || siteConfig('TITLE')

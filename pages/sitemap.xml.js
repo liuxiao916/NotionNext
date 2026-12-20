@@ -13,7 +13,7 @@ import { getServerSideSitemap } from 'next-sitemap'
 
 export const getServerSideProps = async ctx => {
   let fields = []
-  const siteIds = BLOG.NOTION_PAGE_ID.split(',')
+  const siteIds = BLOG.DATA_SOURCE === 'markdown' ? ['local'] : BLOG.NOTION_PAGE_ID.split(',')
 
   for (let index = 0; index < siteIds.length; index++) {
     const siteId = siteIds[index]

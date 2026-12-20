@@ -1,0 +1,22 @@
+{
+  "title": "LIU Xiao的读博日志",
+  "description": "一位博士生的笔记与思考",
+  "avatar": "/site/avatar.jpg",
+  "cover": "/site/cover.jpg",
+  "menu": [
+    { "title": "友链", "href": "/links" },
+    {
+      "title": "文库",
+      "subMenus": [
+        { "title": "历史归档", "href": "/archive", "icon": "fas fa-clock-rotate-left" },
+        { "title": "文章分类", "href": "/category", "icon": "fas fa-th" },
+        { "title": "文章标签", "href": "/tag", "icon": "fas fa-tag" }
+      ]
+    },
+    { "title": "关于", "href": "https://me.liuxiao916.com/" }
+  ],
+  "notices": [
+    { "title": "测试建站" },
+    { "title": "测试建站2" }
+  ]
+}

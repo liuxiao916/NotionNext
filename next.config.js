@@ -17,7 +17,7 @@ const locales = (function () {
   // 根据BLOG_NOTION_PAGE_ID 检查支持多少种语言数据.
   // 支持如下格式配置多个语言的页面id xxx,zh:xxx,en:xxx
   const langs = [BLOG.LANG]
-  if (BLOG.NOTION_PAGE_ID.indexOf(',') > 0) {
+  if (BLOG.DATA_SOURCE !== 'markdown' && BLOG.NOTION_PAGE_ID.indexOf(',') > 0) {
     const siteIds = BLOG.NOTION_PAGE_ID.split(',')
     for (const siteId of siteIds) {
       const prefix = extractLangPrefix(siteId)
@@ -66,6 +66,7 @@ const locales = (function () {
 
 // 编译前执行
 // eslint-disable-next-line no-unused-vars
+let useFeedApi = process.env.NODE_ENV === 'development' && BLOG.DATA_SOURCE === 'markdown'
 const preBuild = (function () {
   if (
     process.env.npm_lifecycle_event !== 'export' &&
@@ -94,7 +95,15 @@ const preBuild = (function () {
   for (const name of ['feed.xml', 'atom.xml', 'feed.json']) {
     const rssPath = path.join(rssDir, name)
     if (fs.existsSync(rssPath)) {
-      fs.unlinkSync(rssPath)
+      try {
+        fs.unlinkSync(rssPath)
+      } catch (error) {
+        if (process.env.EXPORT || !['EACCES', 'EPERM', 'EROFS'].includes(error.code)) throw error
+        // A read-only feed from a previous deployment must not shadow the current source.
+        useFeedApi = true
+        console.warn('[RSS] Read-only public/rss, serving feeds through /api/rss')
+        break
+      }
       console.log(`Deleted existing ${name} from public/rss`)
     }
   }
@@ -195,6 +204,8 @@ function getOutput() {
 }
 
 const nextConfig = {
+  // Use the same content source at build, runtime and hydration.
+  env: { DATA_SOURCE: BLOG.DATA_SOURCE },
   eslint: {
     ignoreDuringBuilds: true
   },
@@ -251,17 +262,25 @@ const nextConfig = {
     contentSecurityPolicy: "default-src 'self'; script-src 'none'; sandbox;"
   },
 
-  // 默认将feed重定向至 /public/rss/feed.xml
+  // 兼容旧版个人主页和订阅地址
   redirects: process.env.EXPORT
     ? undefined
     : () => {
-      return [
+      const routes = [
         {
           source: '/feed',
           destination: '/rss/feed.xml',
           permanent: true
         }
       ]
+      if (BLOG.ABOUT_URL?.startsWith('https://')) {
+        routes.push({
+          source: '/about',
+          destination: BLOG.ABOUT_URL,
+          permanent: true
+        })
+      }
+      return routes
     },
   // 重写url
   rewrites: process.env.EXPORT
@@ -269,7 +288,7 @@ const nextConfig = {
     : () => {
       // 处理多语言重定向
       const langsRewrites = []
-      if (BLOG.NOTION_PAGE_ID.indexOf(',') > 0) {
+      if (BLOG.DATA_SOURCE !== 'markdown' && BLOG.NOTION_PAGE_ID.indexOf(',') > 0) {
         const siteIds = BLOG.NOTION_PAGE_ID.split(',')
         const langs = []
         for (const siteId of siteIds) {
@@ -301,7 +320,13 @@ const nextConfig = {
         )
       }
 
-      return [
+      const feedRewrites = [
+        { source: '/rss/feed.xml', destination: '/api/rss' },
+        { source: '/rss/atom.xml', destination: '/api/rss?format=atom' },
+        { source: '/rss/feed.json', destination: '/api/rss?format=json' }
+      ]
+      // A previous build's public/rss may belong to a different data source.
+      const routes = [
         // 直接返回静态 404，避免已停用的商业路由落入 Notion 文章通配路由。
         { source: '/orders/lookup', destination: '/404' },
         { source: '/playbook/:path*', destination: '/404' },
@@ -312,24 +337,14 @@ const nextConfig = {
         { source: '/copilot-posts.json', destination: '/404' },
         ...langsRewrites,
         // RSS fallback: when static file doesn't exist, route to API
-        {
-          source: '/rss/feed.xml',
-          destination: '/api/rss'
-        },
-        {
-          source: '/rss/atom.xml',
-          destination: '/api/rss?format=atom'
-        },
-        {
-          source: '/rss/feed.json',
-          destination: '/api/rss?format=json'
-        },
+        ...(useFeedApi ? [] : feedRewrites),
         // 伪静态重写
         {
           source: '/:path*.html',
           destination: '/:path*'
         }
       ]
+      return useFeedApi ? { beforeFiles: feedRewrites, afterFiles: routes, fallback: [] } : routes
     },
   headers: process.env.EXPORT
     ? undefined
@@ -422,6 +437,10 @@ const nextConfig = {
 
     // 动态主题：添加 resolve.alias 配置，将动态路径映射到实际路径
     config.resolve.alias['@'] = path.resolve(__dirname)
+    // Markdown has a build-time theme. Give Next a stable import to preload before SSR.
+    config.resolve.alias['@markdown-theme'] = BLOG.DATA_SOURCE === 'markdown'
+      ? path.resolve(__dirname, 'themes', BLOG.THEME)
+      : false
     config.resolve.alias['lodash.throttle'] = path.resolve(
       __dirname,
       'lib/utils/throttle.js'
@@ -472,6 +491,29 @@ const nextConfig = {
   }
 }
 
-module.exports = process.env.ANALYZE
+const config = process.env.ANALYZE
   ? withBundleAnalyzer(nextConfig)
   : nextConfig
+
+const { PHASE_DEVELOPMENT_SERVER, PHASE_PRODUCTION_BUILD } = require('next/constants')
+
+module.exports = phase => {
+  if (![PHASE_DEVELOPMENT_SERVER, PHASE_PRODUCTION_BUILD].includes(phase) ||
+      process.env.NEXT_PRIVATE_BUILD_WORKER) return config
+
+  if (BLOG.DATA_SOURCE === 'markdown') {
+    const { prepareMarkdown } = require('./lib/markdown/prepare')
+    const catalog = prepareMarkdown({
+      directory: process.env.MARKDOWN_DIR || 'content/posts',
+      prefix: BLOG.POST_URL_PREFIX
+    })
+    console.log('[Markdown] Prepared', catalog.length, 'pages')
+  } else if (BLOG.DATA_SOURCE === 'notion') {
+    if (fs.existsSync(path.join(__dirname, '.markdown-cache', 'assets.json'))) {
+      require('./lib/markdown/prepare').pruneMarkdownAssets(__dirname)
+    }
+  } else {
+    throw new Error('DATA_SOURCE must be notion or markdown')
+  }
+  return config
+}

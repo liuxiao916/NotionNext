@@ -276,6 +276,18 @@ const getThemeExport = (mod, exportName) => {
   return null
 }
 
+// Register the configured layout at module scope so Next preloads it before SSR.
+// Defining it during render leaves a cold static-generation worker on its loader.
+const MarkdownLayout = process.env.DATA_SOURCE === 'markdown'
+  ? dynamic(() => import('@markdown-theme').then(mod => {
+      return function LocalLayout(props) {
+        const name = props.layoutName || 'LayoutBase'
+        const Layout = getThemeExport(mod, name) || getThemeExport(mod, 'LayoutSlug')
+        return <Layout {...props} />
+      }
+    }))
+  : null
+
 const scheduleFixThemeDOM = (delay = 120) => {
   if (!isBrowser) return
   if (domFixTimer) {
@@ -373,6 +385,7 @@ const getCurrentTheme = (router, fallbackTheme) => {
  */
 export const getBaseLayoutByTheme = theme => {
   const normalizedTheme = normalizeThemeName(theme)
+  if (MarkdownLayout && normalizedTheme === BLOG.THEME) return MarkdownLayout
   if (baseLayoutCache.has(normalizedTheme)) {
     return baseLayoutCache.get(normalizedTheme)
   }
@@ -404,6 +417,7 @@ export const DynamicLayout = props => {
 export const useLayoutByTheme = ({ layoutName, theme }) => {
   const router = useRouter()
   const themeQuery = getCurrentTheme(router, theme)
+  if (MarkdownLayout && themeQuery === BLOG.THEME) return MarkdownLayout
   const cacheKey = `${themeQuery}:${layoutName}`
 
   if (layoutByThemeCache.has(cacheKey)) {

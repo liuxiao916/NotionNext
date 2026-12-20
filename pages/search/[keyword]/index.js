@@ -1,5 +1,6 @@
 import { getPublicPostBlockMap } from '@/lib/utils/publicPost'
 import BLOG from '@/blog.config'
+import { searchMarkdown } from '@/lib/markdown/store'
 import { getDataFromCache } from '@/lib/cache/cache_manager'
 import { siteConfig } from '@/lib/config'
 import { fetchGlobalAllData } from '@/lib/db/SiteDataApi'
@@ -26,7 +27,9 @@ export async function getStaticProps({ params: { keyword }, locale }) {
   const allPosts = allPages?.filter(
     page => page.type === 'Post' && page.status === 'Published'
   )
-  props.posts = await filterByMemCache(allPosts, keyword)
+  props.posts = BLOG.DATA_SOURCE === 'markdown'
+    ? searchMarkdown(allPosts, keyword)
+    : await filterByMemCache(allPosts, keyword)
   props.postCount = props.posts.length
   const POST_LIST_STYLE = siteConfig(
     'POST_LIST_STYLE',
@@ -58,7 +61,7 @@ export async function getStaticProps({ params: { keyword }, locale }) {
 export function getStaticPaths() {
   return {
     paths: [{ params: { keyword: 'NotionNext' } }],
-    fallback: true
+    fallback: BLOG.DATA_SOURCE === 'markdown' ? 'blocking' : true
   }
 }
 

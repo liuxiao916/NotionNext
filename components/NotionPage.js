@@ -1,3 +1,4 @@
+import BLOG from '@/blog.config'
 import { siteConfig } from '@/lib/config'
 import { compressImage, mapImgUrl } from '@/lib/db/notion/mapImage'
 import NotionEmbed from '@/components/NotionEmbed'
@@ -17,6 +18,7 @@ import OriginalityProof from './OriginalityProof'
  * @returns
  */
 const NotionPage = ({ post, className }) => {
+  const markdown = BLOG.DATA_SOURCE === 'markdown' && typeof post?.markdownHtml === 'string'
   // 是否关闭数据库和画册的点击跳转
   const POST_DISABLE_GALLERY_CLICK = siteConfig('POST_DISABLE_GALLERY_CLICK')
   const POST_DISABLE_DATABASE_CLICK = siteConfig('POST_DISABLE_DATABASE_CLICK')
@@ -168,15 +170,22 @@ const NotionPage = ({ post, className }) => {
     }
   }, [post])
 
-  // const cleanBlockMap = cleanBlocksWithWarn(post?.blockMap);
-  // console.log('NotionPage render with post:', post);
+  useEffect(() => {
+    if (!markdown) return
+    const zoom = mediumZoom(articleRef.current.querySelectorAll('.markdown-body img'), {
+      margin: getMediumZoomMargin()
+    })
+    return () => zoom.detach()
+  }, [markdown, post?.id])
 
   return (
     <div
       id='notion-article'
       ref={articleRef}
       className={`mx-auto overflow-hidden ${className || ''}`}>
-      <NotionRenderer
+      {markdown ? (
+        <div className='markdown-body' dangerouslySetInnerHTML={{ __html: post.markdownHtml }} />
+      ) : <NotionRenderer
         recordMap={post?.blockMap}
         mapPageUrl={mapPageUrl}
         mapImageUrl={mapImgUrl}
@@ -191,11 +200,11 @@ const NotionPage = ({ post, className }) => {
           Quote: NotionQuote,
           Tweet
         }}
-      />
+      />}
 
       <AdEmbed />
       <OriginalityProof proof={post?.originalityProof} />
-      {hasCodeBlock(post?.blockMap) && <PrismMac />}
+      {(markdown ? post.markdownHtml.includes('<pre') : hasCodeBlock(post?.blockMap)) && <PrismMac />}
     </div>
   )
 }

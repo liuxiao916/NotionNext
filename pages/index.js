@@ -117,7 +117,7 @@ export async function getStaticProps(req) {
     // 生成
     generateSitemapXml(props)
     // 检查数据是否需要从algolia删除
-    await checkDataFromAlgolia(props)
+    if (BLOG.DATA_SOURCE !== 'markdown') await checkDataFromAlgolia(props)
     if (siteConfig('UUID_REDIRECT', false, props?.NOTION_CONFIG)) {
       // 生成重定向 JSON
       generateRedirectJson(props)

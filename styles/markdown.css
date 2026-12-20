@@ -1,0 +1,89 @@
+.markdown-body {
+  line-height: 1.85;
+  overflow-wrap: anywhere;
+  color: #263343;
+}
+.dark .markdown-body {
+  color: #d6dde7;
+}
+.markdown-body > * + * {
+  margin-top: 1.15em;
+}
+.markdown-body .notion-h {
+  display: block;
+  scroll-margin-top: 6rem;
+  margin: 1.6em 0 0.7em;
+  font-weight: 700;
+  line-height: 1.45;
+}
+.markdown-body h1 {
+  font-size: 1.8em;
+}
+.markdown-body h2 {
+  font-size: 1.5em;
+}
+.markdown-body h3 {
+  font-size: 1.25em;
+}
+.markdown-body :is(ul, ol) {
+  padding-left: 1.6em;
+}
+.markdown-body ul {
+  list-style: disc;
+}
+.markdown-body ol {
+  list-style: decimal;
+}
+.markdown-body li + li {
+  margin-top: 0.35em;
+}
+.markdown-body a {
+  color: #1766bf;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.dark .markdown-body a {
+  color: #87baff;
+}
+.markdown-body blockquote {
+  border-left: 0.22rem solid #6891bb;
+  background-color: #719ed51a;
+  padding: 0.8em 1.2em;
+}
+.markdown-body .markdown-callout > p:first-child::first-line {
+  font-weight: 700;
+}
+.markdown-body img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 1em auto;
+  border-radius: 0.5rem;
+}
+.markdown-body table,
+.markdown-body .katex-display,
+.markdown-body pre {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+}
+.markdown-body :is(th, td) {
+  padding: 0.5em 0.9em;
+  border: 1px solid #94a3b866;
+}
+.markdown-body :is(th, tr:nth-child(even)) {
+  background: #94a3b815;
+}
+.markdown-body :not(pre) > code {
+  background: #94a3b82b;
+  border-radius: 0.3em;
+  padding: 0.12em 0.35em;
+}
+.markdown-body pre {
+  padding: 1rem;
+  background: #94a3b818;
+  border-radius: 0.5rem;
+}
+.markdown-body .footnotes {
+  font-size: 0.9em;
+}

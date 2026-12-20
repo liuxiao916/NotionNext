@@ -1,6 +1,8 @@
 const fs = require('node:fs')
 const path = require('node:path')
 const BLOG = require('./blog.config')
+const liveMarkdown = BLOG.DATA_SOURCE === 'markdown' &&
+  process.env.MARKDOWN_LIVE === 'true' && process.env.EXPORT !== 'true'
 const { extractLangPrefix } = require('./lib/utils/pageId')
 const { isExport } = require('./lib/utils/buildMode')
 const { getStaticPageGenerationTimeoutSec } = require('./lib/build/buildEnv')
@@ -66,7 +68,7 @@ const locales = (function () {
 
 // 编译前执行
 // eslint-disable-next-line no-unused-vars
-let useFeedApi = process.env.NODE_ENV === 'development' && BLOG.DATA_SOURCE === 'markdown'
+let useFeedApi = liveMarkdown || (process.env.NODE_ENV === 'development' && BLOG.DATA_SOURCE === 'markdown')
 const preBuild = (function () {
   if (
     process.env.npm_lifecycle_event !== 'export' &&
@@ -205,7 +207,8 @@ function getOutput() {
 
 const nextConfig = {
   // Use the same content source at build, runtime and hydration.
-  env: { DATA_SOURCE: BLOG.DATA_SOURCE },
+  env: { DATA_SOURCE: BLOG.DATA_SOURCE, MARKDOWN_LIVE: String(liveMarkdown) },
+  distDir: liveMarkdown ? '.next-markdown' : '.next',
   eslint: {
     ignoreDuringBuilds: true
   },
@@ -321,6 +324,7 @@ const nextConfig = {
       }
 
       const feedRewrites = [
+        ...(liveMarkdown ? [{ source: '/md-assets/:asset', destination: '/api/markdown-asset?asset=:asset' }] : []),
         { source: '/rss/feed.xml', destination: '/api/rss' },
         { source: '/rss/atom.xml', destination: '/api/rss?format=atom' },
         { source: '/rss/feed.json', destination: '/api/rss?format=json' }
@@ -427,6 +431,15 @@ const nextConfig = {
       ]
     },
   webpack: (config, { dev, isServer }) => {
+    if (liveMarkdown) {
+      config.module.rules.push({
+        enforce: 'pre',
+        test: /\.js$/,
+        include: path.join(__dirname, 'pages'),
+        exclude: [path.join(__dirname, 'pages/api'), path.join(__dirname, 'pages/404.js')],
+        loader: require.resolve('./lib/build/markdownPageLoader')
+      })
+    }
     config.ignoreWarnings = [
       ...(config.ignoreWarnings || []),
       {
@@ -501,6 +514,11 @@ module.exports = phase => {
   if (![PHASE_DEVELOPMENT_SERVER, PHASE_PRODUCTION_BUILD].includes(phase) ||
       process.env.NEXT_PRIVATE_BUILD_WORKER) return config
 
+  if (liveMarkdown) {
+    // A previous static build may have generated a file at the dynamic URL.
+    fs.rmSync(path.join(__dirname, 'public', 'sitemap.xml'), { force: true })
+    return config
+  }
   if (BLOG.DATA_SOURCE === 'markdown') {
     const { prepareMarkdown } = require('./lib/markdown/prepare')
     const catalog = prepareMarkdown({

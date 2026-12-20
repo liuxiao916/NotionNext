@@ -35,6 +35,11 @@ export const getServerSideProps = async ctx => {
 
   fields = getUniqueFields(fields)
 
+  if (process.env.MARKDOWN_LIVE === 'true') {
+    ctx.res.setHeader('Cache-Control', 'no-store')
+    return getServerSideSitemap(ctx, fields)
+  }
+
   // 浏览器每次验证，公共 CDN 缓存一小时，过期时允许后台刷新。
   // 仅在数据读取成功后设置，避免将失败响应作为正常站点地图缓存。
   ctx.res.setHeader(
@@ -151,4 +156,6 @@ function getUniqueFields(fields) {
   return Array.from(uniqueFieldsMap.values())
 }
 
-export default () => { }
+export default function Sitemap() {
+  return null
+}

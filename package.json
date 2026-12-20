@@ -19,6 +19,8 @@
   "scripts": {
     "dev": "next dev",
     "dev:markdown": "cross-env DATA_SOURCE=markdown next dev",
+    "blog": "node scripts/markdown-live.js",
+    "blog:build": "cross-env DATA_SOURCE=markdown MARKDOWN_LIVE=true BUILD_MODE=true next build",
     "build": "cross-env BUILD_MODE=true next build",
     "start": "next start",
     "post-build": "next-sitemap --config next-sitemap.config.js",

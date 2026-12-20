@@ -88,4 +88,5 @@ dist-products/
 # Local Obsidian input and generated website files
 /content/posts
 /.markdown-cache/
+/.next-markdown/
 /public/md-assets/

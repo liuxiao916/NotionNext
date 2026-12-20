@@ -1,3 +1,5 @@
+import { BeiAnGongAn } from '@/components/BeiAnGongAn'
+import BeiAnSite from '@/components/BeiAnSite'
 import { Moon, Sun } from '@/components/HeroIcons'
 import LazyImage from '@/components/LazyImage'
 import Link from '@/components/SmartLink'
@@ -130,6 +132,10 @@ export function LayoutBase(props) {
             )}
             {siteConfig('ENABLE_RSS') && <a href='/rss/feed.xml'>RSS</a>}
           </nav>
+          <div className={styles.filing}>
+            <BeiAnSite />
+            <BeiAnGongAn />
+          </div>
         </footer>
       </div>
     </div>

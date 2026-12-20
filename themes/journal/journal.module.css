@@ -326,6 +326,21 @@
   gap: 24px;
   flex-wrap: wrap;
 }
+.filing {
+  display: flex;
+  flex: 0 0 100%;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px 20px;
+  font-size: 13px;
+}
+.filing:empty {
+  display: none;
+}
+.filing a:hover {
+  text-decoration: underline;
+}
 .article {
   --column: 732px;
   --wide-left: clamp(0px, 50vw - 400px, 144px);

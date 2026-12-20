@@ -1,6 +1,7 @@
 import BLOG from '@/blog.config'
 import { fetchGlobalAllData } from '@/lib/db/SiteDataApi'
 import { createFeed } from '@/lib/utils/rss'
+import { withSnapshot } from '@/lib/markdown/store'
 
 /**
  * In-memory RSS cache to avoid regenerating on every request.
@@ -46,7 +47,7 @@ async function generateRssContent() {
     post => post.type === 'Post' && post.status === 'Published'
   )
 
-  if (latestPosts.length === 0) {
+  if (latestPosts.length === 0 && process.env.MARKDOWN_LIVE !== 'true') {
     return null
   }
 
@@ -72,37 +73,37 @@ export default async function handler(req, res) {
   }
 
   try {
-    if (!isCacheFresh()) {
+    const feed = await withSnapshot(async version => {
+      if (version ? rssCache.version === version : isCacheFresh()) return rssCache
       const content = await generateRssContent()
-      if (content) {
-        rssCache = {
-          ...content,
-          updatedAt: Date.now()
-        }
-      }
-    }
+      if (!content) return version ? null : rssCache
+      rssCache = { ...content, version, updatedAt: Date.now() }
+      return rssCache
+    })
 
-    if (!rssCache.xml) {
+    if (!feed?.xml) {
       return res.status(503).json({ message: 'RSS feed not available' })
     }
 
     const format = req.query.format || 'rss'
 
-    res.setHeader('Cache-Control', 'public, s-maxage=600, stale-while-revalidate=3600')
+    res.setHeader('Cache-Control', process.env.MARKDOWN_LIVE === 'true'
+      ? 'no-store'
+      : 'public, s-maxage=600, stale-while-revalidate=3600')
 
     if (format === 'atom') {
       res.setHeader('Content-Type', 'application/atom+xml; charset=utf-8')
-      return res.status(200).send(rssCache.atomXml)
+      return res.status(200).send(feed.atomXml)
     }
 
     if (format === 'json') {
       res.setHeader('Content-Type', 'application/json; charset=utf-8')
-      return res.status(200).send(rssCache.json)
+      return res.status(200).send(feed.json)
     }
 
     // Default: RSS 2.0
     res.setHeader('Content-Type', 'application/rss+xml; charset=utf-8')
-    return res.status(200).send(rssCache.xml)
+    return res.status(200).send(feed.xml)
   } catch (error) {
     console.error('[RSS API] Error generating feed:', error)
     return res.status(500).json({ message: 'Failed to generate RSS feed' })

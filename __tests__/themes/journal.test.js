@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import site from '@/content/site.json'
+import { siteConfig } from '@/lib/config'
 import { withoutLegacySupport } from '@/themes/journal/Support'
 import { useRouter } from 'next/router'
 import {
@@ -22,7 +23,7 @@ jest.mock('@/content/site.json', () => ({
 beforeEach(() => useRouter.mockReturnValue({ query: {} }))
 
 jest.mock('@/lib/config', () => ({
-  siteConfig: (key, fallback) => fallback
+  siteConfig: jest.fn((key, fallback) => fallback)
 }))
 jest.mock('@/components/SmartLink', () => ({
   __esModule: true,
@@ -134,6 +135,34 @@ it.each(['/', '/archive', '/[prefix]/[slug]'])(
     const footer = screen.getByRole('contentinfo')
     expect(within(footer).getByText('知识的循环始于分享。')).toBeVisible()
     expect(within(footer).getByRole('link', { name: '标签' })).toBeVisible()
+    expect(footer.querySelector('a[href*="beian."]')).toBeNull()
+  }
+)
+
+it.each(['/', '/[prefix]/[slug]'])(
+  'links configured filing numbers in the footer on %s',
+  pathname => {
+    useRouter.mockReturnValue({ pathname, query: {} })
+    const config = {
+      BEI_AN: '测试ICP备案号',
+      BEI_AN_LINK: 'https://beian.miit.gov.cn/',
+      BEI_AN_GONGAN: '测试公网安备123456号'
+    }
+    siteConfig.withImplementation(
+      (key, fallback) => config[key] ?? fallback,
+      () => {
+        render(<LayoutBase {...profile} />)
+        const footer = within(screen.getByRole('contentinfo'))
+        expect(footer.getByText(config.BEI_AN)).toHaveAttribute(
+          'href',
+          config.BEI_AN_LINK
+        )
+        expect(footer.getByText(config.BEI_AN_GONGAN)).toHaveAttribute(
+          'href',
+          'https://beian.mps.gov.cn/#/query/webSearch?code=123456'
+        )
+      }
+    )
   }
 )
 

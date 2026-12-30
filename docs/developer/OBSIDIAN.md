@@ -48,7 +48,7 @@ Markdown 模式从 `content/site.json` 读取站点资料。更换 Obsidian 写�
 
 ## Journal 页脚备案号
 
-取得备案号后，在构建环境或 `.env.local` 中把 `NEXT_PUBLIC_BEI_AN` 设为完整的网站 ICP 备案号（含网站序号）。重新构建并部署一次后，首页和文章页等共用的页脚会显示号码，默认链接到[工信部备案系统](https://beian.miit.gov.cn/)。无需修改文章或模板。
+本站默认展示广东省的 ICP 主体备案号（不含网站序号）。部署到其他站点时，请在构建环境或 `.env.local` 中把 `NEXT_PUBLIC_BEI_AN` 设为当地要求展示的备案号，显式设为空字符串可隐藏。参见[阿里云备案号展示说明](https://help.aliyun.com/zh/icp-filing/basic-icp-service/support/website-to-add-the-record-number-faq)。重新构建并部署后，首页和文章页等共用的页脚会显示号码，默认链接到[工信部备案系统](https://beian.miit.gov.cn/)。
 
 如取得公安联网备案号，另填 `NEXT_PUBLIC_BEI_AN_GONGAN`（完整号码，含地区和“号”）。两项可独立配置，均留空时不占空间。
 
